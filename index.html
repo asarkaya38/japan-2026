@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#b91c1c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Japan 2026" />
+  <title>Japan 2026 · Trip Planner</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <span class="logo">⛩️</span>
+      <div>
+        <div class="title">Japan 2026</div>
+        <div class="subtitle" id="subtitle">Dec 9 – 20 · Kyoto · Osaka · Tokyo <span id="syncDot"></span></div>
+      </div>
+    </div>
+    <button class="icon-btn" id="decideBtn" title="Can't decide? Let the app pick">🎲 Decide</button>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="today" class="active"><span>📍</span>Today</button>
+    <button data-tab="plan"><span>🗓️</span>Plan</button>
+    <button data-tab="food"><span>🍜</span>Food</button>
+    <button data-tab="places"><span>🏯</span>Places</button>
+    <button data-tab="map"><span>🗺️</span>Map</button>
+    <button data-tab="info"><span>🧳</span>Info</button>
+  </nav>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="data.js"></script>
+  <script src="prayer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

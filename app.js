@@ -1,0 +1,916 @@
+(function () {
+  "use strict";
+
+  const T = window.TRIP;
+  const STORE_KEY = "jp26-state";
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
+
+  // ---------- State ----------
+  const defaultState = () => ({
+    base: T.version,
+    days: null,
+    addedPlaces: [],
+    meta: {},
+    done: {},
+    checks: {},
+    bookings: {},
+    who: "",
+    asrHanafi: false,
+    updatedAt: null,
+    dirty: [],
+    syncedAt: null,
+  });
+  let S = loadState();
+  let ui = { tab: "today", planDay: null, foodCity: "all", foodType: "all", placesCity: "all", placesType: "all", query: "", nearMe: false, mapCity: "all", editMode: false };
+  let myPos = null;
+  let map = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return defaultState();
+      return Object.assign(defaultState(), JSON.parse(raw));
+    } catch (e) {
+      return defaultState();
+    }
+  }
+  function save() {
+    if (!S.days) S.base = T.version;
+    S.updatedAt = new Date().toISOString();
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
+  }
+  // Record what changed locally so a sync merges it on top of the partner's latest version.
+  function touch(path) {
+    S.dirty = S.dirty || [];
+    if (!S.dirty.includes(path)) S.dirty.push(path);
+    save();
+    Sync.schedule();
+  }
+
+  // ---------- Live sync (Firebase Realtime Database REST API) ----------
+  const SYNC_KEY = "jp26-sync";
+  const SYNC_FIELDS = ["days", "addedPlaces", "meta", "done", "checks", "bookings"];
+  const Sync = (() => {
+    let cfg = null;
+    try { cfg = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch (e) { cfg = null; }
+    let timer = null, busy = false, again = false, stream = null;
+    const status = { state: cfg ? "idle" : "off", at: null, error: "" };
+
+    const url = () => `${cfg.db.replace(/\/+$/, "")}/trips/${cfg.space}.json`;
+    const pick = (o) => Object.fromEntries(SYNC_FIELDS.map((f) => [f, o[f] ?? null]));
+    function merge(remote, local, dirty) {
+      const out = clone(remote);
+      for (const p of dirty) {
+        const dot = p.indexOf(".");
+        if (dot < 0) { out[p] = clone(local[p] ?? null); continue; }
+        const f = p.slice(0, dot), k = p.slice(dot + 1);
+        out[f] = out[f] || {};
+        if (local[f] && k in local[f]) out[f][k] = local[f][k];
+        else delete out[f][k];
+      }
+      return out;
+    }
+    function apply(data) {
+      const before = JSON.stringify(pick(S));
+      SYNC_FIELDS.forEach((f) => { S[f] = data[f] ?? defaultState()[f]; });
+      return before !== JSON.stringify(pick(S));
+    }
+    function setStatus(state, error = "") {
+      status.state = state; status.error = error;
+      if (state === "ok") status.at = new Date();
+      const el = $("#syncDot");
+      if (el) el.textContent = { off: "", idle: "☁️", busy: "☁️…", ok: "☁️✓", error: "☁️⚠" }[state] || "";
+    }
+    async function run() {
+      if (!cfg) return;
+      if (busy) { again = true; return; }
+      busy = true; setStatus("busy");
+      try {
+        const res = await fetch(url(), { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const remote = await res.json();
+        const remoteData = remote && remote.data ? JSON.parse(remote.data) : null;
+        const remoteAt = remote ? remote.updatedAt : null;
+        let changed = false;
+        if (!(S.dirty || []).length) {
+          if (remoteData && remoteAt !== S.syncedAt) { changed = apply(remoteData); S.syncedAt = remoteAt; save(); }
+        } else {
+          const merged = remoteData ? merge(remoteData, S, S.dirty) : pick(S);
+          const now = Date.now();
+          const put = await fetch(url(), { method: "PUT", body: JSON.stringify({ data: JSON.stringify(merged), updatedAt: now, by: S.who || "" }) });
+          if (!put.ok) throw new Error(`HTTP ${put.status}`);
+          changed = apply(merged);
+          S.dirty = []; S.syncedAt = now; save();
+        }
+        setStatus("ok");
+        if (changed) safeRender();
+      } catch (e) {
+        setStatus("error", navigator.onLine === false ? "offline" : String(e.message || e));
+      } finally {
+        busy = false;
+        if (again) { again = false; run(); }
+      }
+    }
+    function listen() {
+      if (stream) { stream.close(); stream = null; }
+      if (!cfg || !window.EventSource) return;
+      stream = new EventSource(url());
+      const onEvt = () => { clearTimeout(listen._t); listen._t = setTimeout(run, 400); };
+      stream.addEventListener("put", onEvt);
+      stream.addEventListener("patch", onEvt);
+    }
+    return {
+      status,
+      get cfg() { return cfg; },
+      schedule() { if (!cfg) return; clearTimeout(timer); timer = setTimeout(run, 1200); },
+      now: run,
+      start() {
+        if (!cfg) { setStatus("off"); return; }
+        run(); listen();
+        if (this.hooked) return;
+        this.hooked = true;
+        document.addEventListener("visibilitychange", () => { if (!document.hidden && cfg) { run(); if (!stream || stream.readyState === 2) listen(); } });
+        window.addEventListener("online", () => { if (cfg) { run(); listen(); } });
+      },
+      connect(db, space, { pushLocal }) {
+        cfg = { db, space };
+        localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+        S.syncedAt = null;
+        S.dirty = pushLocal ? SYNC_FIELDS.slice() : [];
+        save();
+        this.start();
+      },
+      disconnect() {
+        if (stream) stream.close();
+        stream = null; cfg = null;
+        localStorage.removeItem(SYNC_KEY);
+        setStatus("off");
+      },
+      joinLink() {
+        const code = btoa(JSON.stringify(cfg)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        return `${location.origin}${location.pathname}#join=${code}`;
+      },
+    };
+  })();
+  function safeRender() {
+    if (!$("#modal").classList.contains("hidden") || document.activeElement?.id === "search") { safeRender.pending = true; return; }
+    render();
+  }
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  function days() { return S.days || T.days; }
+  function editableDays() {
+    if (!S.days) S.days = clone(T.days);
+    return S.days;
+  }
+  function allPlaces() { return T.places.concat(S.addedPlaces || []); }
+  const placeMap = () => Object.fromEntries(allPlaces().map((p) => [p.id, p]));
+  function place(id) { return id ? placeMap()[id] : null; }
+  function meta(id) { return S.meta[id] || {}; }
+  function setMeta(id, patch) { S.meta[id] = Object.assign({}, S.meta[id], patch); touch("meta." + id); }
+  const uid = () => Math.random().toString(36).slice(2, 9);
+
+  // ---------- Helpers ----------
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const cityName = (c) => (T.cities[c] && T.cities[c].name) || c;
+  const fmtDate = (iso, opts = { weekday: "short", month: "short", day: "numeric" }) =>
+    new Date(iso + "T12:00:00+09:00").toLocaleDateString("en-US", Object.assign({ timeZone: "Asia/Tokyo" }, opts));
+  function japanToday() {
+    const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    return p;
+  }
+  function japanNowHM() {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+  }
+  function mapsQuery(p) {
+    if (p.addr) return `${p.name}, ${p.addr}`;
+    if (p.lat) return `${p.lat},${p.lng}`;
+    return `${p.name}, ${cityName(p.city)}, Japan`;
+  }
+  const mapsUrl = (p) => p.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery(p))}`;
+  const dirUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapsQuery(p))}&travelmode=transit`;
+  function distKm(a, b) {
+    if (!a || !b || a.lat == null || b.lat == null) return null;
+    const R = 6371, dLat = ((b.lat - a.lat) * Math.PI) / 180, dLng = ((b.lng - a.lng) * Math.PI) / 180;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+  const fmtDist = (km) => (km == null ? "" : km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0)} km`);
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.add("hidden"), 2200);
+  }
+  function openModal(html, onMount) {
+    $("#modalBody").innerHTML = html;
+    $("#modal").classList.remove("hidden");
+    if (onMount) onMount($("#modalBody"));
+  }
+  function closeModal() { $("#modal").classList.add("hidden"); $("#modalBody").innerHTML = ""; if (safeRender.pending) { safeRender.pending = false; render(); } }
+
+  const HALAL = {
+    certified: ["Halal certified", "halal-certified"],
+    muslim: ["Muslim-owned / halal", "halal-muslim"],
+    friendly: ["Halal menu / Muslim-friendly", "halal-friendly"],
+    verify: ["Halal status: check", "halal-verify"],
+    no: ["Not halal", "halal-no"],
+  };
+  const CAT = {
+    food: ["🍽️", "Food"], ramen: ["🍜", "Ramen"], wagyu: ["🥩", "Wagyu"], sushi: ["🍣", "Sushi"],
+    coffee: ["☕", "Coffee"], sweets: ["🍵", "Matcha & sweets"], shop: ["🛍️", "Shopping"],
+    sight: ["⛩️", "Sight"], garden: ["🌿", "Garden / park"], view: ["🌆", "View"], museum: ["🖼️", "Museum"],
+    mosque: ["🕌", "Mosque / prayer"], hotel: ["🏨", "Hotel"], transport: ["🚄", "Transport"], area: ["🚶", "Area / walk"],
+  };
+  const FOOD_CATS = ["food", "ramen", "wagyu", "sushi"];
+  const isFood = (p) => FOOD_CATS.includes(p.cat);
+  const isTreat = (p) => p.cat === "coffee" || p.cat === "sweets";
+  const catIcon = (c) => (CAT[c] ? CAT[c][0] : "📍");
+  const KIND_ICON = { flight: "✈️", train: "🚄", walk: "🚶", food: "🍽️", sight: "⛩️", hotel: "🏨", coffee: "☕", shop: "🛍️", prayer: "🕌", rest: "😴", note: "📝", taxi: "🚕", luggage: "🧳" };
+
+  function chipsFor(p, { showCity = true } = {}) {
+    const out = [];
+    if (showCity && p.city) out.push(`<span class="chip ${p.city}">${esc(cityName(p.city))}${p.area ? " · " + esc(p.area) : ""}</span>`);
+    if (p.halal && HALAL[p.halal]) out.push(`<span class="chip ${HALAL[p.halal][1]}">${HALAL[p.halal][0]}</span>`);
+    if (p.booking === "required") out.push(`<span class="chip book">Book ahead</span>`);
+    else if (p.booking === "recommended") out.push(`<span class="chip book">Booking advised</span>`);
+    (p.savedBy || []).forEach((w) => out.push(`<span class="chip ${w}">${w === "me" ? "★ Your pick" : w === "wife" ? "♥ Wife's pick" : "Suggested"}</span>`));
+    if (p.mustSee) out.push(`<span class="chip fav">Must-see</span>`);
+    if (meta(p.id).fav) out.push(`<span class="chip fav">⭐ Favorite</span>`);
+    if (meta(p.id).visited) out.push(`<span class="chip booked">✓ Been there</span>`);
+    return out.join("");
+  }
+
+  // ---------- Day helpers ----------
+  function dayIndexForDate(d) { return days().findIndex((x) => x.date === d); }
+  function currentDayIndex() {
+    const t = japanToday();
+    const ds = days();
+    if (t < ds[0].date) return -1;
+    if (t > ds[ds.length - 1].date) return ds.length - 1;
+    return dayIndexForDate(t);
+  }
+  function dayAnchor(day) {
+    const now = japanNowHM();
+    const items = day.items || [];
+    let pick = null;
+    for (const it of items) {
+      const p = place(it.place);
+      if (!p || p.lat == null) continue;
+      if (!pick) pick = p;
+      if (it.time && it.time <= now) pick = p;
+    }
+    return pick || T.cities[day.base || day.city] || T.cities.kyoto;
+  }
+
+  // ---------- Rendering ----------
+  function render() {
+    $$("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === ui.tab));
+    const v = $("#view");
+    if (map && ui.tab !== "map") { map.remove(); map = null; }
+    const fn = { today: renderToday, plan: renderPlan, food: () => renderList("food"), places: () => renderList("places"), map: renderMap, info: renderInfo }[ui.tab];
+    v.innerHTML = fn();
+    bindView(v);
+    if (ui.tab === "map") mountMap();
+  }
+
+  function prayerBlock(date, cityKey) {
+    const c = T.cities[cityKey] || T.cities.kyoto;
+    const pt = window.PrayerTimes.compute(date, c.lat, c.lng, { hanafi: S.asrHanafi });
+    const isToday = date === japanToday();
+    const now = japanNowHM();
+    const order = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+    const next = isToday ? order.find((k) => pt[k] > now) : null;
+    return `<div class="prayer-grid">${order.map((k) => `<div class="${k === next ? "next" : ""}"><span>${k === "sunrise" ? "Sunrise" : k[0].toUpperCase() + k.slice(1)}</span><b>${pt[k]}</b></div>`).join("")}</div>
+      <div class="tiny muted" style="margin-top:6px">Approx. for ${esc(c.name)} (MWL, Asr ${S.asrHanafi ? "Hanafi" : "standard"}). Confirm with Muslim Pro / local mosque.</div>`;
+  }
+
+  function itemHtml(day, it, idx, editable) {
+    const p = place(it.place);
+    const done = !!S.done[it.id];
+    const icon = KIND_ICON[it.kind] || (p ? catIcon(p.cat) : "•");
+    const links = [];
+    if (p) {
+      links.push(`<a href="${dirUrl(p)}" target="_blank" rel="noopener">Directions</a>`);
+      links.push(`<a href="#" data-act="place" data-id="${p.id}">Details</a>`);
+    }
+    if (it.link) links.push(`<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.linkLabel || "Link")}</a>`);
+    return `<li class="tl-item ${done ? "done" : ""} ${it.optional ? "optional" : ""}">
+      <div class="tl-time">${esc(it.time || "")}</div>
+      <div>
+        <div class="tl-title"><span class="kind">${icon}</span>${esc(it.title)}</div>
+        ${p && p.halal && isFood(p) ? `<div class="place-meta" style="margin-top:4px"><span class="chip ${HALAL[p.halal][1]}">${HALAL[p.halal][0]}</span></div>` : ""}
+        ${it.notes ? `<div class="tl-notes">${esc(it.notes)}</div>` : ""}
+        ${links.length ? `<div class="tl-links">${links.join("")}</div>` : ""}
+      </div>
+      <div class="tl-actions">
+        <button class="check ${done ? "on" : ""}" data-act="done" data-id="${it.id}" aria-label="Mark done">${done ? "✓" : ""}</button>
+        ${editable ? `<div class="edit-tools">
+          <button data-act="up" data-day="${day.id}" data-idx="${idx}" aria-label="Move up">↑</button>
+          <button data-act="down" data-day="${day.id}" data-idx="${idx}" aria-label="Move down">↓</button>
+          <button data-act="edit" data-day="${day.id}" data-idx="${idx}" aria-label="Edit">✎</button>
+        </div>` : ""}
+      </div>
+    </li>`;
+  }
+
+  function foodPicksHtml(day) {
+    if (!day.food || !day.food.length) return "";
+    return `<div class="section-title">Halal food picks for this day</div><div class="food-picks">${day.food
+      .map((f) => {
+        const list = (f.places || []).map(place).filter(Boolean);
+        return `<div class="food-pick"><div class="meal">${esc(f.meal)}</div>
+          ${list.map((p) => `<div class="row between" style="margin-top:5px"><div class="grow"><a href="#" data-act="place" data-id="${p.id}"><b>${esc(p.name)}</b></a>
+            <div class="tiny muted">${esc(p.area || cityName(p.city))}${p.price ? " · " + esc(p.price) : ""}${p.booking === "required" ? " · <b style='color:var(--bad)'>book ahead</b>" : ""}</div></div>
+            ${p.halal ? `<span class="chip ${HALAL[p.halal][1]}">${p.halal === "certified" ? "Certified" : p.halal === "muslim" ? "Halal" : p.halal === "friendly" ? "Halal menu" : p.halal === "verify" ? "Check" : "Not halal"}</span>` : ""}</div>`).join("")}
+          ${f.note ? `<div class="tiny muted" style="margin-top:5px">${esc(f.note)}</div>` : ""}</div>`;
+      })
+      .join("")}</div>`;
+  }
+
+  function dayCardHtml(day, { editable = false } = {}) {
+    const idx = days().indexOf(day);
+    const cityCls = day.city === "travel" ? "travel" : day.base || day.city;
+    return `<div class="card city-${cityCls === "kobe" || cityCls === "nara" || cityCls === "uji" ? "kyoto" : cityCls}">
+      <div class="day-head">
+        <div class="grow">
+          <div class="day-date">Day ${idx + 1} · ${fmtDate(day.date, { weekday: "long", month: "short", day: "numeric" })}</div>
+          <div class="day-title">${esc(day.title)}</div>
+          <div class="place-meta">${(day.chips || [day.city]).map((c) => `<span class="chip ${c}">${esc(cityName(c))}</span>`).join("")}${day.hotel ? `<span class="chip">🏨 ${esc(place(day.hotel)?.name || "")}</span>` : ""}</div>
+        </div>
+      </div>
+      ${day.summary ? `<div class="day-summary" style="margin-top:8px">${esc(day.summary)}</div>` : ""}
+      ${(day.alerts || []).map((a) => `<div class="callout ${a.type || "warn"}">${a.html}</div>`).join("")}
+      <ul class="timeline">${(day.items || []).map((it, i) => itemHtml(day, it, i, editable)).join("")}</ul>
+      ${editable ? `<div class="row wrap" style="margin-top:8px"><button class="btn small" data-act="add" data-day="${day.id}">＋ Add stop</button><button class="btn small" data-act="copyday" data-day="${day.id}">Copy as text</button></div>` : ""}
+      ${foodPicksHtml(day)}
+      ${(day.alts || []).map((a) => `<div class="alt-box"><h4>${esc(a.title)}</h4><ul>${a.items.map((x) => `<li>${x}</li>`).join("")}</ul></div>`).join("")}
+      ${day.date >= "2026-12-10" ? `<div class="section-title">Prayer times</div>${prayerBlock(day.date, day.prayerCity || day.base || day.city)}` : ""}
+    </div>`;
+  }
+
+  function renderToday() {
+    const i = currentDayIndex();
+    const ds = days();
+    if (i === -1) {
+      const start = new Date("2026-12-09T10:45:00-08:00");
+      const diff = Math.max(0, start - new Date());
+      const d = Math.floor(diff / 86400000), h = Math.floor((diff % 86400000) / 3600000);
+      const todos = T.bookings.filter((b) => (S.bookings[b.id] || b.status) === "todo");
+      return `<div class="card hero">
+          <div class="muted small">Wheels up from SFO in</div>
+          <div class="countdown">${d} days ${h} h</div>
+          <div class="small">UA flight Dec 9 · 10:45 AM → Narita Dec 10</div>
+        </div>
+        ${todos.length ? `<div class="section-title">Before you fly (${todos.length})</div>
+          <div class="card">${todos.map((b) => bookingRow(b)).join("")}<button class="btn small" data-tab-go="info">See all bookings →</button></div>` : ""}
+        <div class="section-title">First days preview</div>
+        ${ds.slice(0, 2).map((d) => dayCardHtml(d)).join("")}`;
+    }
+    const day = ds[i];
+    const now = japanNowHM();
+    const next = (day.items || []).find((it) => !S.done[it.id] && (!it.time || it.time >= now));
+    return `${next ? `<div class="card hero"><div class="muted small">Next up · ${esc(next.time || "")}</div><div class="day-title">${esc(next.title)}</div>
+        ${place(next.place) ? `<div class="row wrap" style="margin-top:6px"><a class="btn small primary" href="${dirUrl(place(next.place))}" target="_blank" rel="noopener">Directions</a><button class="btn small" data-act="decide">🎲 Not feeling it? Decide</button></div>` : ""}</div>` : ""}
+      ${dayCardHtml(day, { editable: true })}
+      ${ds[i + 1] ? `<div class="section-title">Tomorrow</div><div class="card flat"><b>${esc(ds[i + 1].title)}</b><div class="small muted">${esc(ds[i + 1].summary || "")}</div></div>` : ""}`;
+  }
+
+  function renderPlan() {
+    const ds = days();
+    const today = japanToday();
+    if (!ui.planDay) {
+      const i = currentDayIndex();
+      ui.planDay = ds[Math.max(0, i)].id;
+    }
+    const day = ds.find((d) => d.id === ui.planDay) || ds[0];
+    return `<div class="pill-nav">${ds.map((d) => `<button class="${d.id === day.id ? "on" : ""} ${d.date === today ? "today" : ""}" data-act="pickday" data-day="${d.id}">${fmtDate(d.date, { weekday: "short" })}<b>${Number(d.date.slice(8))}</b></button>`).join("")}</div>
+      ${dayCardHtml(day, { editable: true })}
+      <div class="section-title">Whole trip at a glance</div>
+      <div class="card">${ds.map((d, i) => `<div class="row between" style="padding:6px 0;border-top:${i ? "1px dashed var(--line)" : "0"}">
+        <a href="#" data-act="pickday" data-day="${d.id}" class="grow"><b>${fmtDate(d.date)}</b> · <span style="color:var(--ink)">${esc(d.title)}</span></a>
+        <span class="chip ${d.base || d.city}">${esc(cityName(d.base || d.city))}</span></div>`).join("")}</div>
+      ${S.days ? `<div class="tiny muted" style="text-align:center">You have local edits. <a href="#" data-act="resetdays">Reset itinerary to original</a></div>` : ""}`;
+  }
+
+  function placeCard(p, origin) {
+    const d = origin ? distKm(origin, p) : null;
+    return `<div class="card place">
+      <div class="row between"><div class="place-name grow">${catIcon(p.cat)} ${esc(p.name)}</div>${d != null ? `<span class="dist">${fmtDist(d)}</span>` : ""}</div>
+      <div class="place-meta">${chipsFor(p)}</div>
+      ${p.notes ? `<div class="place-notes">${esc(p.notes)}</div>` : ""}
+      <div class="tiny muted">${[p.price, p.hours, p.station ? "🚉 " + p.station : ""].filter(Boolean).map(esc).join(" · ")}</div>
+      ${meta(p.id).note ? `<div class="callout info small">📝 ${esc(meta(p.id).note)}</div>` : ""}
+      <div class="place-actions">
+        <a class="btn small primary" href="${dirUrl(p)}" target="_blank" rel="noopener">Directions</a>
+        <a class="btn small" href="${mapsUrl(p)}" target="_blank" rel="noopener">Maps</a>
+        ${p.bookUrl ? `<a class="btn small" href="${esc(p.bookUrl)}" target="_blank" rel="noopener">Book</a>` : ""}
+        <button class="btn small" data-act="addplace" data-id="${p.id}">＋ Day</button>
+        <button class="btn small ghost" data-act="place" data-id="${p.id}">More</button>
+      </div>
+    </div>`;
+  }
+
+  function renderList(kind) {
+    const isFoodTab = kind === "food";
+    const cityKey = isFoodTab ? "foodCity" : "placesCity";
+    const typeKey = isFoodTab ? "foodType" : "placesType";
+    const cities = [["all", "All"], ["kyoto", "Kyoto"], ["uji", "Uji"], ["nara", "Nara"], ["osaka", "Osaka"], ["kobe", "Kobe"], ["tokyo", "Tokyo"], ["narita", "Narita"], ["other", "Off-route"]];
+    const types = isFoodTab
+      ? [["all", "All"], ["halal", "Halal only"], ["book", "Needs booking"], ["wagyu", "🥩 Wagyu"], ["ramen", "🍜 Ramen"], ["sushi", "🍣 Sushi"], ["food", "🍽️ Other"], ["treat", "☕🍵 Coffee & matcha"], ["mine", "★ Mine"], ["wife", "♥ Wife's"], ["fav", "⭐ Favs"]]
+      : [["all", "All"], ["must", "Must-see"], ["sight", "⛩️ Sights"], ["garden", "🌿 Gardens"], ["view", "🌆 Views"], ["museum", "🖼️ Museums"], ["area", "🚶 Areas"], ["shop", "🛍️ Shops"], ["mosque", "🕌 Mosques"], ["wife", "♥ Wife's"], ["fav", "⭐ Favs"]];
+    const q = ui.query.trim().toLowerCase();
+    let list = allPlaces().filter((p) => (isFoodTab ? isFood(p) || isTreat(p) : !isFood(p) && !isTreat(p) && p.cat !== "hotel" && p.cat !== "transport"));
+    if (ui[cityKey] !== "all") list = list.filter((p) => p.city === ui[cityKey]);
+    const t = ui[typeKey];
+    list = list.filter((p) => {
+      if (t === "all") return true;
+      if (t === "halal") return ["certified", "muslim", "friendly"].includes(p.halal);
+      if (t === "book") return p.booking === "required" || p.booking === "recommended";
+      if (t === "treat") return isTreat(p);
+      if (t === "mine") return (p.savedBy || []).includes("me");
+      if (t === "wife") return (p.savedBy || []).includes("wife");
+      if (t === "fav") return meta(p.id).fav;
+      if (t === "must") return p.mustSee;
+      return p.cat === t;
+    });
+    if (q) list = list.filter((p) => [p.name, p.area, p.notes, p.city, (p.tags || []).join(" ")].join(" ").toLowerCase().includes(q));
+    const origin = ui.nearMe && myPos ? myPos : null;
+    if (origin) list.sort((a, b) => (distKm(origin, a) ?? 1e9) - (distKm(origin, b) ?? 1e9));
+    else {
+      const order = Object.keys(T.cities);
+      const rank = (p) => (meta(p.id).fav ? 0 : 1) + (p.mustSee ? 0 : 0.5) + ((p.savedBy || []).length ? 0 : 0.3);
+      list.sort((a, b) => order.indexOf(a.city) - order.indexOf(b.city) || rank(a) - rank(b) || a.name.localeCompare(b.name));
+    }
+    return `<h2>${isFoodTab ? "Food, coffee & matcha" : "Sights & places"}</h2>
+      ${isFoodTab ? `<div class="callout info small">Green = halal certified or Muslim-owned. Light green = halal menu at a mixed restaurant. Yellow = check before you order (not certified; ask about pork, lard, mirin and sake).</div>` : ""}
+      <input class="search" id="search" placeholder="Search name, area, notes…" value="${esc(ui.query)}" />
+      <div class="filters">${cities.map(([k, l]) => `<button class="filter ${ui[cityKey] === k ? "on" : ""}" data-act="filter" data-key="${cityKey}" data-val="${k}">${l}</button>`).join("")}</div>
+      <div class="filters">${types.map(([k, l]) => `<button class="filter ${ui[typeKey] === k ? "on" : ""}" data-act="filter" data-key="${typeKey}" data-val="${k}">${l}</button>`).join("")}</div>
+      <div class="row between" style="margin:2px 2px 10px"><span class="small muted">${list.length} places</span>
+        <div class="row"><button class="btn small ${ui.nearMe ? "primary" : ""}" data-act="nearme">📍 ${ui.nearMe ? "Sorted by distance" : "Near me"}</button><button class="btn small" data-act="newplace">＋ Add place</button></div></div>
+      ${list.length ? list.map((p) => placeCard(p, origin)).join("") : `<div class="empty">No matches. Try another filter.</div>`}`;
+  }
+
+  function renderMap() {
+    const cities = [["all", "All Japan"], ["kyoto", "Kyoto"], ["uji", "Uji"], ["nara", "Nara"], ["osaka", "Osaka"], ["kobe", "Kobe"], ["tokyo", "Tokyo"]];
+    return `<div class="filters">${cities.map(([k, l]) => `<button class="filter ${ui.mapCity === k ? "on" : ""}" data-act="mapcity" data-val="${k}">${l}</button>`).join("")}</div>
+      <div id="map"></div>
+      <div class="row wrap small muted" style="margin-top:8px;gap:12px">
+        <span>🟢 Halal food</span><span>🟡 Check halal</span><span>🟤 Coffee/matcha</span><span>🔴 Sights</span><span>🔵 Hotels</span>
+        <button class="btn small" data-act="locate">📍 Where am I?</button></div>`;
+  }
+
+  function pinColor(p) {
+    if (p.cat === "hotel") return "#1d4ed8";
+    if (p.cat === "mosque") return "#047857";
+    if (isFood(p)) return ["certified", "muslim", "friendly"].includes(p.halal) ? "#16a34a" : "#ca8a04";
+    if (isTreat(p)) return "#92400e";
+    if (p.cat === "transport") return "#475569";
+    return "#dc2626";
+  }
+
+  function mountMap() {
+    if (!window.L) { $("#map").innerHTML = `<div class="empty">Map needs an internet connection.</div>`; return; }
+    map = L.map("map", { zoomControl: true });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+    let ps = allPlaces().filter((p) => p.lat != null && p.city !== "other");
+    if (ui.mapCity !== "all") ps = ps.filter((p) => p.city === ui.mapCity);
+    const markers = ps.map((p) => {
+      const icon = L.divIcon({ className: "", html: `<div class="pin" style="background:${pinColor(p)}"><span>${catIcon(p.cat)}</span></div>`, iconSize: [26, 26], iconAnchor: [13, 26] });
+      return L.marker([p.lat, p.lng], { icon }).addTo(map).bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.area || cityName(p.city))}${p.halal && HALAL[p.halal] ? `<br>${HALAL[p.halal][0]}` : ""}<br><a href="${dirUrl(p)}" target="_blank">Directions</a> · <a href="#" data-act="place" data-id="${p.id}">Details</a>`);
+    });
+    if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.1));
+    else map.setView([35.0, 135.76], 12);
+    if (myPos) L.circleMarker([myPos.lat, myPos.lng], { radius: 8, color: "#2563eb", fillOpacity: 0.8 }).addTo(map);
+    map.on("popupopen", (e) => bindView(e.popup.getElement()));
+    setTimeout(() => map && map.invalidateSize(), 100);
+  }
+
+  function bookingRow(b) {
+    const st = S.bookings[b.id] || b.status;
+    const label = { booked: "Booked", todo: "To do", decide: "Decide", optional: "Optional", done: "Done" }[st] || st;
+    return `<div class="booking" style="padding:8px 0;border-top:1px dashed var(--line)">
+      <div class="ico">${b.icon}</div>
+      <div><div class="row between"><b class="grow">${esc(b.title)}</b><button class="chip ${st === "booked" || st === "done" ? "booked" : st === "todo" ? "book" : ""}" data-act="bookstatus" data-id="${b.id}" style="border:0">${label} ▾</button></div>
+        ${b.when ? `<div class="small"><b>${esc(b.when)}</b></div>` : ""}
+        <div class="small muted">${b.details}</div>
+        ${b.deadline ? `<div class="tiny" style="color:var(--bad);font-weight:700">Deadline: ${esc(b.deadline)}</div>` : ""}
+        ${b.url ? `<a class="small" href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.urlLabel || "Open")} →</a>` : ""}
+      </div></div>`;
+  }
+
+  function renderInfo() {
+    const groups = {};
+    T.checklist.forEach((c) => (groups[c.group] = groups[c.group] || []).push(c));
+    const cityToday = (() => { const i = currentDayIndex(); const d = days()[Math.max(i, 1)]; return d.prayerCity || d.base || d.city; })();
+    return `<h2>Trip info</h2>
+      <div class="section-title">Bookings & reservations</div>
+      <div class="card">${T.bookings.map(bookingRow).join("")}</div>
+
+      ${T.infoSections.map((s) => `<div class="section-title">${esc(s.title)}</div><div class="card small">${s.html}</div>`).join("")}
+
+      <div class="section-title">Halal card (show to staff)</div>
+      <div class="card"><div class="big-jp">${T.halalCard.jp}</div><div class="small muted" style="margin-top:8px">${esc(T.halalCard.en)}</div>
+        <button class="btn small" style="margin-top:8px" data-act="fullcard">Show full screen</button></div>
+
+      <div class="section-title">Useful phrases</div>
+      <div class="card">${T.phrases.map((p) => `<div class="phrase"><div class="jp">${p.jp}</div><div class="ro">${esc(p.ro)}</div><div class="small">${esc(p.en)}</div></div>`).join("")}</div>
+
+      <div class="section-title">Prayer times today</div>
+      <div class="card">${prayerBlock(japanToday() >= "2026-12-10" ? japanToday() : "2026-12-10", cityToday)}
+        <label class="row small" style="margin-top:8px"><input type="checkbox" data-act="hanafi" ${S.asrHanafi ? "checked" : ""}/> Use Hanafi Asr</label></div>
+
+      <div class="section-title">Checklists</div>
+      ${Object.entries(groups).map(([g, items]) => `<div class="card checklist"><h3>${esc(g)}</h3>${items.map((c) => `<label><input type="checkbox" data-act="check" data-id="${c.id}" ${S.checks[c.id] ? "checked" : ""}/><span>${c.text}</span></label>`).join("")}</div>`).join("")}
+
+      <div class="section-title">Sync between phones</div>
+      ${syncCard()}
+
+      <div class="section-title">Backup & manual sharing</div>
+      <div class="card stack">
+        <div class="small">Without sync, changes stay on this device. <b>Share my plan</b> creates a link that loads your exact plan on another phone.</div>
+        <div class="row wrap">
+          <button class="btn primary" data-act="share">🔗 Share my plan</button>
+          <button class="btn" data-act="export">⬇️ Export file</button>
+          <label class="btn">⬆️ Import file<input type="file" accept="application/json" id="importFile" hidden /></label>
+        </div>
+        <div class="tiny muted">Plan version ${esc(T.version)}${S.updatedAt ? ` · last edited on this device ${new Date(S.updatedAt).toLocaleString()}` : ""}</div>
+        <button class="btn small" data-act="resetall">Reset everything on this device</button>
+      </div>`;
+  }
+
+  function syncCard() {
+    const st = Sync.status;
+    if (Sync.cfg) {
+      const label = { ok: "✅ Synced", busy: "🔄 Syncing…", idle: "☁️ Connected", error: "⚠️ Not synced right now" }[st.state] || st.state;
+      return `<div class="card stack">
+        <div><b>${label}</b>${st.at ? ` <span class="small muted">· ${st.at.toLocaleTimeString()}</span>` : ""}</div>
+        ${st.state === "error" ? `<div class="callout warn small">${st.error === "offline" ? "You're offline. Changes are saved here and will sync when you reconnect." : "Couldn't reach the sync server (" + esc(st.error) + "). Changes are kept on this phone and retried automatically."}</div>` : ""}
+        <div class="small">Changes on either phone (itinerary edits, checkmarks, notes, favorites, booking statuses) appear on the other within seconds.</div>
+        <div class="row wrap">
+          <button class="btn primary" data-act="invite">📲 Invite partner</button>
+          <button class="btn" data-act="syncnow">🔄 Sync now</button>
+          <button class="btn small ghost" data-act="unsync">Stop syncing on this phone</button>
+        </div>
+      </div>`;
+    }
+    const db = T.syncDb || "";
+    return `<div class="card stack">
+      <div class="small">Turn on sync so both phones always show the same plan. One of you taps <b>Create shared trip</b>, then sends the invite link to the other.</div>
+      ${db ? "" : `<label class="form"><span class="small">Firebase Realtime Database URL</span><input id="dbUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" /></label>`}
+      <button class="btn primary" data-act="createsync">☁️ Create shared trip</button>
+      <div class="tiny muted">Got an invite link? Just open it on this phone.</div>
+    </div>`;
+  }
+
+  async function shareText(title, text, url) {
+    if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { /* fall through */ } }
+    try { await navigator.clipboard.writeText(url); toast("Link copied"); }
+    catch (e) { openModal(`<h3>${esc(title)}</h3><textarea style="width:100%;height:140px">${esc(url)}</textarea>`); }
+  }
+
+  // ---------- Modals ----------
+  function placeModal(id) {
+    const p = place(id);
+    if (!p) return;
+    const m = meta(id);
+    openModal(`<h3>${catIcon(p.cat)} ${esc(p.name)}</h3>
+      <div class="place-meta" style="margin-bottom:8px">${chipsFor(p)}</div>
+      ${p.notes ? `<p class="small">${esc(p.notes)}</p>` : ""}
+      <dl class="kv">
+        ${p.addr ? `<dt>Address</dt><dd>${esc(p.addr)}</dd>` : ""}
+        ${p.station ? `<dt>Station</dt><dd>${esc(p.station)}</dd>` : ""}
+        ${p.hours ? `<dt>Hours</dt><dd>${esc(p.hours)}</dd>` : ""}
+        ${p.price ? `<dt>Price</dt><dd>${esc(p.price)}</dd>` : ""}
+        ${p.bookingHow ? `<dt>Booking</dt><dd>${esc(p.bookingHow)}</dd>` : ""}
+        ${p.halalNote ? `<dt>Halal</dt><dd>${esc(p.halalNote)}</dd>` : ""}
+      </dl>
+      <div class="place-actions" style="margin-top:12px">
+        <a class="btn small primary" href="${dirUrl(p)}" target="_blank" rel="noopener">Directions</a>
+        <a class="btn small" href="${mapsUrl(p)}" target="_blank" rel="noopener">Google Maps</a>
+        ${p.bookUrl ? `<a class="btn small" href="${esc(p.bookUrl)}" target="_blank" rel="noopener">Book / website</a>` : ""}
+        <button class="btn small" data-act="addplace" data-id="${p.id}">＋ Add to a day</button>
+      </div>
+      <div class="row wrap" style="margin-top:10px">
+        <button class="btn small" data-act="fav" data-id="${p.id}">${m.fav ? "⭐ Unfavorite" : "☆ Favorite"}</button>
+        <button class="btn small" data-act="visited" data-id="${p.id}">${m.visited ? "↺ Not visited" : "✓ Been there"}</button>
+      </div>
+      <form class="form" id="noteForm" style="margin-top:12px"><label>Your note<textarea name="note" placeholder="e.g. Loved it, get the matcha parfait">${esc(m.note || "")}</textarea></label><button class="btn small">Save note</button></form>`,
+      (el) => {
+        bindView(el);
+        $("#noteForm", el).onsubmit = (e) => { e.preventDefault(); setMeta(id, { note: e.target.note.value.trim() }); toast("Note saved"); closeModal(); render(); };
+      });
+  }
+
+  function placeOptions(selected) {
+    const ps = allPlaces().slice().sort((a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name));
+    return `<option value="">— none —</option>` + ps.map((p) => `<option value="${p.id}" ${p.id === selected ? "selected" : ""}>${esc(cityName(p.city))} · ${esc(p.name)}</option>`).join("");
+  }
+
+  function itemModal(dayId, idx, presetPlace) {
+    const ds = days();
+    const day = ds.find((d) => d.id === dayId) || ds[Math.max(0, currentDayIndex())];
+    const it = idx != null ? day.items[idx] : { time: "", title: presetPlace ? place(presetPlace).name : "", place: presetPlace || "", notes: "", kind: "" };
+    openModal(`<h3>${idx != null ? "Edit stop" : "Add a stop"}</h3>
+      <form class="form" id="itemForm">
+        <label>Day<select name="day">${ds.map((d) => `<option value="${d.id}" ${d.id === day.id ? "selected" : ""}>${fmtDate(d.date)} · ${esc(d.title)}</option>`).join("")}</select></label>
+        <div class="row"><label class="grow">Time<input name="time" type="time" value="${esc(it.time)}"/></label>
+          <label class="grow">Type<select name="kind">${["", "sight", "food", "coffee", "shop", "train", "walk", "prayer", "hotel", "taxi", "rest", "note"].map((k) => `<option value="${k}" ${k === it.kind ? "selected" : ""}>${k ? (KIND_ICON[k] || "") + " " + k : "auto"}</option>`).join("")}</select></label></div>
+        <label>Title<input name="title" required value="${esc(it.title)}"/></label>
+        <label>Linked place (for directions)<select name="place">${placeOptions(it.place)}</select></label>
+        <label>Notes<textarea name="notes">${esc(it.notes || "")}</textarea></label>
+        <label class="row"><input type="checkbox" name="optional" ${it.optional ? "checked" : ""}/> Optional (skip if tired / short on time)</label>
+        <div class="row between"><button class="btn primary" type="submit">Save</button>${idx != null ? `<button class="btn" type="button" id="delItem" style="color:var(--bad)">Delete</button>` : ""}</div>
+      </form>`, (el) => {
+      $("#itemForm", el).onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target;
+        const eds = editableDays();
+        const srcDay = eds.find((d) => d.id === day.id);
+        const target = eds.find((d) => d.id === f.day.value);
+        const data = { id: (idx != null && it.id) || uid(), time: f.time.value, title: f.title.value.trim(), place: f.place.value, notes: f.notes.value.trim(), kind: f.kind.value, optional: f.optional.checked };
+        if (idx != null) {
+          const old = srcDay.items[idx];
+          data.link = old.link; data.linkLabel = old.linkLabel;
+          srcDay.items.splice(idx, 1);
+        }
+        target.items.push(data);
+        target.items.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+        touch("days"); closeModal(); ui.planDay = target.id; render(); toast("Saved");
+      };
+      const del = $("#delItem", el);
+      if (del) del.onclick = () => { if (!confirm("Delete this stop?")) return; editableDays().find((d) => d.id === day.id).items.splice(idx, 1); touch("days"); closeModal(); render(); toast("Deleted"); };
+    });
+  }
+
+  function newPlaceModal() {
+    openModal(`<h3>Add a place</h3><form class="form" id="npForm">
+      <label>Name<input name="name" required/></label>
+      <div class="row"><label class="grow">City<select name="city">${Object.entries(T.cities).map(([k, c]) => `<option value="${k}">${esc(c.name)}</option>`).join("")}</select></label>
+      <label class="grow">Type<select name="cat">${Object.entries(CAT).map(([k, v]) => `<option value="${k}">${v[0]} ${v[1]}</option>`).join("")}</select></label></div>
+      <label>Halal status (food)<select name="halal"><option value="">n/a</option>${Object.entries(HALAL).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join("")}</select></label>
+      <label>Google Maps link or address (optional)<input name="addr" placeholder="Paste a Maps link or address"/></label>
+      <label>Notes<textarea name="notes"></textarea></label>
+      <button class="btn primary">Add</button></form>`, (el) => {
+      $("#npForm", el).onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target;
+        const c = T.cities[f.city.value];
+        const addr = f.addr.value.trim();
+        const p = { id: "u-" + uid(), name: f.name.value.trim(), city: f.city.value, cat: f.cat.value, halal: f.halal.value || undefined, notes: f.notes.value.trim(), savedBy: [S.who || "me"], lat: c.lat, lng: c.lng, approx: true };
+        if (/^https?:\/\//.test(addr)) p.url = addr; else if (addr) p.addr = addr;
+        S.addedPlaces.push(p); touch("addedPlaces"); closeModal(); render(); toast("Place added");
+      };
+    });
+  }
+
+  function decideModal(mode) {
+    const i = currentDayIndex();
+    const planned = days().find((d) => d.id === ui.planDay);
+    const day = i >= 0 ? days()[i] : planned || days()[1];
+    const origin = myPos || dayAnchor(day);
+    const label = { eat: "Something to eat", treat: "Coffee, matcha or sweets", see: "Something to see" };
+    if (!mode) {
+      openModal(`<h3>🎲 Can't decide?</h3><p class="small muted">The app picks from your saved places near ${myPos ? "you" : "today's plan (" + esc(origin.name || cityName(day.base || day.city)) + ")"}${myPos ? "" : ". Tap 📍 to use your real location"}.</p>
+        <div class="stack">
+          <button class="btn block primary" data-act="decide" data-mode="eat">🍽️ ${label.eat} (halal)</button>
+          <button class="btn block" data-act="decide" data-mode="treat">🍵 ${label.treat}</button>
+          <button class="btn block" data-act="decide" data-mode="see">⛩️ ${label.see}</button>
+          <button class="btn block" data-act="locate-decide">📍 Use my location</button>
+        </div>`, bindView);
+      return;
+    }
+    let ps = allPlaces().filter((p) => p.lat != null && p.city !== "other" && !p.approx);
+    if (mode === "eat") ps = ps.filter((p) => isFood(p) && ["certified", "muslim", "friendly"].includes(p.halal));
+    if (mode === "treat") ps = ps.filter(isTreat);
+    if (mode === "see") ps = ps.filter((p) => ["sight", "garden", "view", "museum", "area", "shop"].includes(p.cat));
+    ps = ps.filter((p) => !meta(p.id).visited)
+      .map((p) => ({ p, d: distKm(origin, p) }))
+      .sort((a, b) => a.d - b.d);
+    const near = ps.filter((x) => x.d < 3);
+    const pool = (near.length >= 2 ? near : ps.slice(0, 5)).slice(0, 6);
+    if (!pool.length) { openModal(`<div class="empty">Nothing saved nearby for that. Try another option.</div>`); return; }
+    const weights = pool.map((x) => (meta(x.p.id).fav ? 3 : 1) * ((x.p.savedBy || []).length ? 2 : 1) * (x.p.mustSee ? 1.5 : 1));
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    let pick = pool[0];
+    for (let k = 0; k < pool.length; k++) { r -= weights[k]; if (r <= 0) { pick = pool[k]; break; } }
+    const others = pool.filter((x) => x !== pick).slice(0, 3);
+    openModal(`<div class="muted small">${label[mode]} · near ${myPos ? "you" : esc(origin.name || "today's plan")}</div>
+      <h3 style="font-size:20px;margin-top:6px">👉 ${esc(pick.p.name)}</h3>
+      <div class="place-meta">${chipsFor(pick.p)}</div>
+      <p class="small">${esc(pick.p.notes || "")}</p>
+      <div class="small muted">${fmtDist(pick.d)} away${pick.p.hours ? " · " + esc(pick.p.hours) : ""}</div>
+      <div class="row wrap" style="margin-top:10px"><a class="btn primary" href="${dirUrl(pick.p)}" target="_blank" rel="noopener">Let's go →</a><button class="btn" data-act="decide" data-mode="${mode}">🎲 Pick again</button></div>
+      ${others.length ? `<div class="section-title">Or nearby</div>${others.map((x) => `<div class="row between small" style="padding:5px 0"><a href="#" data-act="place" data-id="${x.p.id}">${esc(x.p.name)}</a><span class="dist">${fmtDist(x.d)}</span></div>`).join("")}` : ""}`, bindView);
+  }
+
+  function locate(cb) {
+    if (!navigator.geolocation) { toast("Location not available"); return; }
+    toast("Finding you…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { myPos = { lat: pos.coords.latitude, lng: pos.coords.longitude, name: "you" }; toast("Location found"); cb && cb(); },
+      () => toast("Couldn't get location (check permissions)"),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  // ---------- Share / export ----------
+  async function encodeState() {
+    const json = JSON.stringify(S);
+    if (window.CompressionStream) {
+      const cs = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
+      const buf = new Uint8Array(await new Response(cs).arrayBuffer());
+      let bin = ""; buf.forEach((b) => (bin += String.fromCharCode(b)));
+      return "z" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    return "j" + btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  async function decodeState(s) {
+    const kind = s[0];
+    const b64 = s.slice(1).replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64);
+    if (kind === "z") {
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      const ds = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return JSON.parse(await new Response(ds).text());
+    }
+    return JSON.parse(decodeURIComponent(escape(bin)));
+  }
+  async function share() {
+    const code = await encodeState();
+    const url = `${location.origin}${location.pathname}#import=${code}`;
+    const who = S.who ? ` from ${S.who === "wife" ? "my wife" : "me"}` : "";
+    if (navigator.share) {
+      try { await navigator.share({ title: "Japan 2026 plan" + who, text: "Open to load my latest version of our Japan plan", url }); return; } catch (e) { /* fall through */ }
+    }
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it to your partner."); }
+    catch (e) { openModal(`<h3>Share link</h3><textarea style="width:100%;height:160px">${esc(url)}</textarea>`); }
+  }
+  function exportFile() {
+    const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `japan-plan-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
+    a.click();
+  }
+  function applyImported(obj) {
+    if (!obj || typeof obj !== "object" || !("done" in obj)) { toast("That doesn't look like a plan file"); return; }
+    const keep = { who: S.who, asrHanafi: S.asrHanafi, syncedAt: S.syncedAt };
+    S = Object.assign(defaultState(), obj, keep);
+    S.dirty = SYNC_FIELDS.slice();
+    save(); render(); toast("Plan loaded");
+    Sync.schedule();
+  }
+
+  // ---------- Events ----------
+  function bindView(root) {
+    $$("[data-act]", root).forEach((el) => {
+      const act = el.dataset.act;
+      const evt = el.tagName === "INPUT" ? "change" : "click";
+      el.addEventListener(evt, (e) => {
+        if (el.tagName !== "INPUT") e.preventDefault();
+        handle(act, el, e);
+      });
+    });
+    $$("[data-tab-go]", root).forEach((el) => el.addEventListener("click", () => { ui.tab = el.dataset.tabGo; render(); }));
+    const s = $("#search", root);
+    if (s) s.addEventListener("input", () => {
+      ui.query = s.value;
+      const pos = s.selectionStart;
+      render();
+      const ns = $("#search"); ns.focus(); ns.setSelectionRange(pos, pos);
+    });
+    const imp = $("#importFile", root);
+    if (imp) imp.addEventListener("change", async () => {
+      const f = imp.files[0]; if (!f) return;
+      try { applyImported(JSON.parse(await f.text())); } catch (e) { toast("Couldn't read file"); }
+    });
+  }
+
+  function handle(act, el) {
+    const id = el.dataset.id;
+    switch (act) {
+      case "done": S.done[id] = !S.done[id]; touch("done." + id); render(); break;
+      case "pickday": ui.planDay = el.dataset.day; ui.tab = "plan"; render(); window.scrollTo(0, 0); break;
+      case "up": case "down": {
+        const d = editableDays().find((x) => x.id === el.dataset.day);
+        const i = Number(el.dataset.idx), j = act === "up" ? i - 1 : i + 1;
+        if (j < 0 || j >= d.items.length) return;
+        [d.items[i], d.items[j]] = [d.items[j], d.items[i]];
+        touch("days"); render(); break;
+      }
+      case "edit": itemModal(el.dataset.day, Number(el.dataset.idx)); break;
+      case "add": itemModal(el.dataset.day, null); break;
+      case "addplace": itemModal(ui.planDay || days()[Math.max(0, currentDayIndex())].id, null, id); break;
+      case "place": placeModal(id); break;
+      case "fav": setMeta(id, { fav: !meta(id).fav }); placeModal(id); render(); break;
+      case "visited": setMeta(id, { visited: !meta(id).visited }); placeModal(id); render(); break;
+      case "filter": ui[el.dataset.key] = el.dataset.val; render(); break;
+      case "nearme":
+        if (ui.nearMe) { ui.nearMe = false; render(); }
+        else locate(() => { ui.nearMe = true; render(); });
+        break;
+      case "newplace": newPlaceModal(); break;
+      case "mapcity": ui.mapCity = el.dataset.val; render(); break;
+      case "locate": locate(() => render()); break;
+      case "decide": decideModal(el.dataset.mode); break;
+      case "locate-decide": locate(() => decideModal()); break;
+      case "check": S.checks[id] = el.checked; touch("checks." + id); break;
+      case "hanafi": S.asrHanafi = el.checked; save(); render(); break;
+      case "bookstatus": {
+        const order = ["todo", "booked", "decide", "optional", "done"];
+        const b = T.bookings.find((x) => x.id === id);
+        const cur = S.bookings[id] || b.status;
+        S.bookings[id] = order[(order.indexOf(cur) + 1) % order.length];
+        touch("bookings." + id); render(); break;
+      }
+      case "copyday": {
+        const d = days().find((x) => x.id === el.dataset.day);
+        const txt = `${fmtDate(d.date)} · ${d.title}\n` + d.items.map((it) => `${it.time || "--:--"}  ${it.title}${it.notes ? " (" + it.notes.split("\n")[0] + ")" : ""}`).join("\n");
+        navigator.clipboard.writeText(txt).then(() => toast("Day copied"), () => toast("Couldn't copy"));
+        break;
+      }
+      case "resetdays": if (confirm("Discard itinerary edits and restore the original plan? (Also resets it for your partner if you sync.)")) { S.days = null; touch("days"); render(); } break;
+      case "resetall": if (confirm("Reset this device? Edits, checkmarks and notes are cleared here (a synced plan reloads from the cloud).")) { S = defaultState(); save(); render(); Sync.now(); } break;
+      case "share": share(); break;
+      case "createsync": {
+        const db = (T.syncDb || ($("#dbUrl") && $("#dbUrl").value) || "").trim();
+        if (!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(db)) { toast("Enter your Firebase database URL"); return; }
+        const bytes = crypto.getRandomValues(new Uint8Array(15));
+        const space = Array.from(bytes, (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("") + "x";
+        Sync.connect(db, space, { pushLocal: true });
+        render();
+        setTimeout(() => shareText("Join our Japan trip plan", "Open this to sync our Japan 2026 plan on your phone", Sync.joinLink()), 300);
+        break;
+      }
+      case "invite": shareText("Join our Japan trip plan", "Open this to sync our Japan 2026 plan on your phone", Sync.joinLink()); break;
+      case "syncnow": Sync.now().then(render); break;
+      case "unsync": if (confirm("Stop syncing on this phone? Your current plan stays here.")) { Sync.disconnect(); render(); } break;
+      case "export": exportFile(); break;
+      case "fullcard":
+        openModal(`<div class="big-jp" style="font-size:28px">${T.halalCard.jp}</div><p class="small muted">${esc(T.halalCard.en)}</p>`);
+        break;
+    }
+  }
+
+  $("#tabbar").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tab]");
+    if (!b) return;
+    ui.tab = b.dataset.tab;
+    ui.query = "";
+    render();
+    window.scrollTo(0, 0);
+  });
+  $("#decideBtn").addEventListener("click", () => decideModal());
+  $("#modalClose").addEventListener("click", closeModal);
+  $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
+
+  async function checkImportHash() {
+    const j = location.hash.match(/^#join=(.+)$/);
+    if (j) {
+      history.replaceState(null, "", location.pathname);
+      try {
+        const cfg = JSON.parse(atob(j[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (!cfg.db || !cfg.space) throw new Error("bad");
+        if (Sync.cfg && Sync.cfg.space === cfg.space) { toast("Already synced"); return; }
+        if (confirm("Join the shared Japan trip plan?\nThis phone will switch to the shared version.")) {
+          Sync.connect(cfg.db, cfg.space, { pushLocal: false });
+          toast("Joined! Syncing…");
+        }
+      } catch (e) { toast("Invite link is broken or incomplete"); }
+      return;
+    }
+    const m = location.hash.match(/^#import=(.+)$/);
+    if (!m) return;
+    history.replaceState(null, "", location.pathname);
+    try {
+      const obj = await decodeState(m[1]);
+      const when = obj.updatedAt ? new Date(obj.updatedAt).toLocaleString() : "unknown time";
+      const from = obj.who === "wife" ? " from your wife" : obj.who === "me" ? " from your husband" : "";
+      if (confirm(`Load the shared plan${from} (edited ${when})?\nThis replaces the plan on this device.`)) {
+        const keepWho = S.who;
+        applyImported(obj);
+        S.who = keepWho; save();
+      }
+    } catch (e) { toast("Share link is broken or incomplete"); }
+  }
+
+  function askWho() {
+    if (S.who) return;
+    openModal(`<h3>Welcome! Who's using this phone?</h3><p class="small muted">Used to label shared plans and places you add.</p>
+      <div class="row wrap"><button class="btn primary" id="whoMe">Me</button><button class="btn primary" id="whoWife">My wife</button></div>`, (el) => {
+      $("#whoMe", el).onclick = () => { S.who = "me"; save(); closeModal(); };
+      $("#whoWife", el).onclick = () => { S.who = "wife"; save(); closeModal(); };
+    });
+  }
+
+  if (S.base !== T.version && S.days) {
+    setTimeout(() => toast("A newer plan exists. Reset itinerary in Plan to get it."), 800);
+  }
+  render();
+  Sync.start();
+  checkImportHash().then(askWho);
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
