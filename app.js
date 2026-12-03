@@ -334,8 +334,6 @@
     const spent = sumYen(spentList);
     const tags = [];
     if (p && p.halal && isFood(p)) tags.push(`<span class="chip ${HALAL[p.halal][1]}">${HALAL_SHORT[p.halal]}</span>`);
-    if (spentList.length) tags.push(`<span class="chip spent">✓ ${yen(spent)}</span>`);
-    else if (it.yen != null) tags.push(`<span class="chip cost">${it.yen ? "≈" + yen(it.yen) : "Free"}</span>`);
     if (alts.length) tags.push(`<span class="chip alt-count">⇄ ${alts.length}</span>`);
     let body = "";
     if (open) {
@@ -346,17 +344,16 @@
         links.push(`<button class="btn small" data-act="place" data-id="${p.id}">Info</button>`);
       }
       if (it.link) links.push(`<a class="btn small" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.linkLabel || "Link")}</a>`);
-      links.push(`<button class="btn small" data-act="addexp" data-item="${it.id}">💴 Log expense</button>`);
       body = `<div class="tl-body">
         ${it.notes ? `<div class="tl-notes">${esc(it.notes)}</div>` : ""}
-        ${it.cost ? `<div class="tl-notes">💴 ${esc(it.cost)} <span class="muted">(est. for two)</span></div>` : ""}
-        ${spentList.length ? `<div class="tl-notes">✅ Spent ${yen(spent)}: ${spentList.map((e) => `<a href="#" data-act="editexp" data-id="${e.id}">${yen(e.yen)}${e.note ? " " + esc(e.note) : ""}</a>`).join(", ")}</div>` : ""}
+        ${it.cost || spentList.length ? `<div class="tiny muted" style="margin-top:6px">💴 ${it.cost ? `est. ${esc(it.cost)}` : ""}${spentList.length ? `${it.cost ? " · " : ""}spent ${spentList.map((e) => `<a href="#" data-act="editexp" data-id="${e.id}">${yen(e.yen)}</a>`).join(" + ")}` : ""}</div>` : ""}
         ${links.length ? `<div class="row wrap" style="margin-top:8px">${links.join("")}</div>` : ""}
         ${alts.length ? `<div class="alt-box"><h4>Alternatives</h4>${alts.map((a, ai) => altHtml(day, idx, a, ai, editable)).join("")}</div>` : ""}
         ${editable ? `<div class="edit-tools">
           <button data-act="up" data-day="${day.id}" data-idx="${idx}">↑ Earlier</button>
           <button data-act="down" data-day="${day.id}" data-idx="${idx}">↓ Later</button>
           <button data-act="edit" data-day="${day.id}" data-idx="${idx}">✎ Edit</button>
+          <button data-act="addexp" data-item="${it.id}">💴 Expense</button>
         </div>` : ""}
       </div>`;
     }
@@ -403,8 +400,6 @@
         </div>
       </div>
       ${day.summary ? `<div class="day-summary" style="margin-top:8px">${esc(day.summary)}</div>` : ""}
-      ${(() => { const sp = sumYen(expenseList().filter((e) => e.date === day.date)); const pl = dayTotal(day);
-        return pl || sp ? `<div class="tiny muted" style="margin-top:4px">💴 ${pl ? `≈ ${yen(pl)} planned for two` : ""}${sp ? `${pl ? " · " : ""}<b style="color:var(--ok)">${yen(sp)} spent</b>` : ""}</div>` : ""; })()}
       ${(day.alerts || []).length ? fold(`⚠️ ${day.alerts.length === 1 ? "1 heads-up" : day.alerts.length + " heads-ups"} for this day`, day.alerts.map((a) => `<div class="callout ${a.type || "warn"}">${a.html}</div>`).join(""), { cls: "alerts" }) : ""}
       <ul class="timeline">${(day.items || []).map((it, i) => itemHtml(day, it, i, editable)).join("")}</ul>
       ${editable ? `<div class="row wrap" style="margin-top:4px"><button class="btn small" data-act="add" data-day="${day.id}">＋ Add stop</button><button class="btn small ghost" data-act="copyday" data-day="${day.id}">Copy as text</button></div>` : ""}
@@ -670,7 +665,7 @@
           <div class="fold-body">${dl.length ? dl.map(expRow).join("") : `<div class="tiny muted">No expenses logged.</div>`}
           <button class="btn small" style="margin-top:6px" data-act="addexp" data-date="${d.date}">＋ Add for this day</button></div></details>`;
       }).join(""), { open: true })}
-      ${card(`🧾 All expenses (${list.length})`, list.length ? list.map(expRow).join("") : `<div class="small muted">Nothing logged yet. Tap a stop in the plan and choose “Log expense”, or use ＋💴 at the top.</div>`)}
+      ${card(`🧾 All expenses (${list.length})`, list.length ? list.map(expRow).join("") : `<div class="small muted">Nothing logged yet. Tap “Add expense” above, or open a stop in the plan and tap “💴 Expense”.</div>`)}
       ${card("⚙️ Settings & export", `<label class="form"><span class="small">Exchange rate (yen per US dollar)</span><input type="number" id="fxInput" value="${fx()}" min="50" max="400" step="1" /></label>
         <div class="row wrap" style="margin-top:8px"><button class="btn small" data-act="setfx">Save rate</button><button class="btn small" data-act="exportcsv">⬇️ Export CSV</button></div>`)}`;
   }
@@ -897,6 +892,7 @@
     const others = pool.filter((x) => x !== pick).slice(0, 3);
     openModal(`<div class="muted small">${label[mode]} · near ${myPos ? "you" : esc(origin.name || "today's plan")}</div>
       <h3 style="font-size:20px;margin-top:6px">👉 ${esc(pick.p.name)}</h3>
+      ${mode === "eat" && i >= 0 && japanNowHM() < "11:30" ? `<div class="callout info small">Still in your fasting window? <a href="#" data-act="decide" data-mode="treat">Find coffee instead</a>.</div>` : ""}
       <div class="place-meta">${chipsFor(pick.p)}</div>
       <p class="small">${esc(pick.p.notes || "")}</p>
       <div class="small muted">${fmtDist(pick.d)} away${pick.p.hours ? " · " + esc(pick.p.hours) : ""}</div>
@@ -1091,7 +1087,6 @@
     window.scrollTo(0, 0);
   });
   $("#decideBtn").addEventListener("click", () => decideModal());
-  $("#expenseBtn").addEventListener("click", () => expenseModal());
   $("#modalClose").addEventListener("click", closeModal);
   $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 
