@@ -191,10 +191,27 @@
     P("t-assalaam", "Masjid As-Salaam (Okachimachi)", "tokyo", "mosque", { area: "Okachimachi", addr: "4-6-7 Taito", lat: 35.7065, lng: 139.7785, approx: true, savedBy: ["suggested"], notes: "Nearest mosque to the hotel (3 min from Okachimachi). Asakusa also has Masjid Dar-Al-Arqam (1-9-12 Higashi-Asakusa)." }),
     P("t-bluecave", "Shibuya 'Blue Cave' illumination", "tokyo", "view", { area: "Shibuya Kōen-dōri → Yoyogi Park", lat: 35.6640, lng: 139.6985, savedBy: ["suggested"], hours: "Dec 11–27 · 17:00–22:00", price: "Free", notes: "Tree-lined avenue lit entirely in blue. Planned right after Shibuya Sky on Dec 18." }),
 
+    // Alternatives used by the "⇄ alternatives" option on timeline stops
+    P("k-ryoanji", "Ryōan-ji (rock garden)", "kyoto", "garden", { area: "Kita (near Kinkaku-ji)", lat: 35.0345, lng: 135.7183, savedBy: ["suggested"], hours: "8:30–16:30 (Dec)", price: "¥600", notes: "Japan's most famous Zen rock garden, 20 min walk / 5 min taxi from Kinkaku-ji. Calm and contemplative." }),
+    P("k-kitano", "Kitano Tenmangū", "kyoto", "sight", { area: "Kita", lat: 35.0312, lng: 135.7351, savedBy: ["suggested"], price: "Free", notes: "Large atmospheric shrine 10 min from Kinkaku-ji, beloved by students." }),
+    P("k-shimogamo", "Shimogamo Shrine & Tadasu-no-Mori", "kyoto", "sight", { area: "Demachiyanagi (near Kyoto Mosque)", lat: 35.0390, lng: 135.7729, savedBy: ["suggested"], price: "Free", notes: "UNESCO shrine reached through an ancient forest, 10 min walk north of the mosque." }),
+    P("k-tofukuji", "Tōfuku-ji", "kyoto", "garden", { area: "Higashiyama south (1 stop from Inari)", lat: 34.9767, lng: 135.7739, savedBy: ["suggested"], price: "~¥600", notes: "Huge Zen temple with a famous wooden bridge and checkerboard moss garden. Quieter than Fushimi Inari." }),
+    P("u-genji", "Tale of Genji Museum", "uji", "museum", { area: "Uji east bank", lat: 34.8930, lng: 135.8128, savedBy: ["suggested"], price: "¥600", notes: "Small, beautifully designed museum about the world's first novel, set in Uji. Good if it's cold or rainy." }),
+    P("k-honenin", "Hōnen-in", "kyoto", "sight", { area: "Philosopher's Path", lat: 35.0237, lng: 135.7963, savedBy: ["suggested"], price: "Free", notes: "Mossy thatched-gate temple just off the Philosopher's Path. Free and peaceful." }),
+    P("k-heian", "Heian Shrine", "kyoto", "sight", { area: "Okazaki", lat: 35.0160, lng: 135.7824, savedBy: ["suggested"], price: "Free (garden ¥600)", notes: "Giant vermilion shrine with a huge torii gate, 10 min from Nanzen-ji." }),
+    P("k-kodaiji", "Kōdai-ji", "kyoto", "garden", { area: "Higashiyama", lat: 35.0006, lng: 135.7811, savedBy: ["suggested"], price: "¥600", notes: "Elegant temple and bamboo grove between Ninenzaka and Yasaka Shrine." }),
+    P("k-okochi", "Ōkōchi Sansō Villa", "kyoto", "garden", { area: "Arashiyama (end of bamboo grove)", lat: 35.0178, lng: 135.6700, savedBy: ["suggested"], price: "¥1,000 incl. matcha", notes: "Silent-film star's hillside villa and garden with views over Kyoto; matcha included." }),
+    P("k-monkey", "Iwatayama Monkey Park", "kyoto", "view", { area: "Arashiyama", lat: 35.0101, lng: 135.6773, savedBy: ["suggested"], price: "¥800", notes: "20-min uphill walk to wild monkeys and a panoramic city view." }),
+    P("k-oagari", "OAGARI Arashiyama (halal wagyu)", "kyoto", "wagyu", { area: "Arashiyama", lat: 35.0150, lng: 135.6780, approx: true, savedBy: ["suggested"], halal: "friendly", hours: "10:30–18:30", notes: "Halal wagyu with a free prayer room; shared kitchen." }),
+
     // ---------- Off-route (saved, but not on this trip) ----------
     P("x-idaten1", "Idaten Bettei Honten (Kawaguchiko)", "other", "food", { area: "Lake Kawaguchiko (Mt Fuji)", lat: 35.49861, lng: 138.76624, savedBy: ["wife"], halal: "verify", notes: "Tempura by Lake Kawaguchiko, ~2 h from Tokyo. Only if you add a Fuji day trip." }),
     P("x-idaten2", "Fuji Tempura Idaten Kawaguchiko", "other", "food", { area: "Lake Kawaguchiko (Mt Fuji)", lat: 35.49874, lng: 138.76627, savedBy: ["wife"], halal: "verify", notes: "Same area as above. Only with a Fuji day trip." }),
   ];
+
+  // Google Maps place IDs (CID) for places saved in your lists: links open the exact listing.
+  const CIDS = {"k-gyoen": "2273044684804786517", "k-philo": "10482958477244399860", "k-nijo": "1183188145859604271", "k-photo": "10062212174739557910", "k-murin": "16812399602059243918", "k-kinkaku": "1073025677330113631", "k-ippodo": "15086512250717214680", "k-here": "8584906965701770503", "k-agete": "11867165036392327769", "k-apfr": "12579834765444750112", "k-kurasu": "6876186519374092049", "k-gokago": "9995371556413413334", "k-muge": "17626857240151019571", "k-nishiki": "13159134450370243740", "k-smart": "4515862979063215810", "k-harbs": "6801547235712408217", "k-goodman": "1121155605674939259", "k-omakase": "12350504204447772752", "k-ayam": "2970400995311856016", "k-honolu": "13177790697168264516", "o-sot": "15361161054551635126", "o-ult": "10228480886102879035", "o-yodoya": "4539341102348465796", "o-marhaba": "15290485215407596606", "o-panga": "10636334542487948597", "o-honolu": "1964842626759322310", "o-tendon": "16526960049136680163", "t-swamp": "12097640293349809904", "t-agete": "17320049497590822517", "t-neel": "7452659350571859612", "t-cityview": "7384412932969796183", "t-yoyogi": "3800131593595043646", "t-salam": "11339773790807901199", "t-suzukien": "1927186369537713749", "t-cloud": "8612537313712752447", "t-mameya": "5064916712424889855", "t-kiwamiya": "6626864463473105910", "t-95yooya": "13132280006257691476", "t-ayam": "3416550675007194580", "t-ninja": "730071603546219408", "t-wagyustall": "15868513865145942234", "t-honolu-ebisu": "10705399283681661235", "t-honolu-sjk": "15156083861104519766", "t-shinjukutei": "6891090823589056165", "t-gyumon": "18387714888947159872", "t-issho": "17371454252473712354", "t-aaliya": "1873801154819928080", "t-slice": "9825637031026435389", "t-ushinoya": "13950128980682172910", "t-ginzasteak": "18121907323098063121", "t-tendon-itsuki": "14057401687032445773", "t-fujiyama": "5735021048540687955", "x-idaten1": "1083152318396288007", "x-idaten2": "10945745453815353968"};
+  places.forEach((p) => { if (CIDS[p.id]) p.cid = CIDS[p.id]; });
 
   // ---------- Itinerary ----------
   let n = 0;
@@ -208,7 +225,7 @@
         I("07:45", "Arrive SFO International Terminal (United)", { kind: "flight", notes: "Check-in & bag drop. Make sure Visit Japan Web QR codes are saved offline." }),
         I("10:45", "UA837 SFO → Narita (NRT) T1", { kind: "flight", notes: "~11 h 20 min, 777-300ER. Sleep in the second half. Japan is 17 h ahead of California." }),
       ],
-      alts: [{ title: "Before leaving home", items: ["Carry-on + backpack only: liquids ≤ 100 ml in a clear bag, power bank in the backpack.", "Download offline Google Maps for Kyoto, Osaka, Kobe, Tokyo; install SmartEX, GO (taxi), Muslim Pro, Google Translate (download Japanese offline).", "Add Suica/PASMO to Apple Wallet or Google Wallet and top up ¥5,000 each."] }],
+      alts: [{ title: "Before leaving home", items: ["Download offline Google Maps for Kyoto, Osaka, Kobe, Tokyo; install SmartEX, GO (taxi), Muslim Pro, Google Translate (download Japanese offline).", "Add Suica/PASMO to Apple Wallet or Google Wallet and top up ¥5,000 each."] }],
     },
     {
       id: "d10", date: "2026-12-10", city: "kyoto", chips: ["travel", "kyoto"], base: "kyoto", hotel: "h-kyoto", prayerCity: "kyoto",
@@ -459,6 +476,171 @@
     },
   ];
 
+  // ---------- Per-stop extras, keyed by "dayId HH:MM" ----------
+  // cost: [estimated yen for TWO people, short explanation]
+  const COSTS = {
+    "d10 16:00": [10400, "N'EX Round Trip ¥5,200 × 2 (also covers Dec 20)"],
+    "d10 18:00": [27940, "Nozomi ¥13,970 × 2 (SmartEX)"],
+    "d10 20:05": [1500, "Taxi ~¥1,200–1,500"],
+    "d10 21:00": [3000, "Ramen ~¥1,500 pp"],
+    "d11 08:15": [3700, "Coffee ~¥1,200 + taxi ~¥2,500"],
+    "d11 09:00": [1000, "¥500 pp"],
+    "d11 10:00": [1500, "Taxi ~¥1,500"],
+    "d11 10:15": [2600, "¥1,300 pp"],
+    "d11 11:50": [1800, "Taxi ~¥1,800"],
+    "d11 12:15": [0, "Free (donation welcome)"],
+    "d11 13:15": [13000, "Halal yakiniku lunch set ~¥5,500–7,000 pp"],
+    "d11 14:30": [0, "Free"],
+    "d11 15:30": [3000, "Matcha + sweet ~¥1,500 pp"],
+    "d11 16:30": [2000, "Snacks ~¥1,000 pp"],
+    "d11 17:30": [3000, "HARBS cake ~¥1,500 pp"],
+    "d11 19:00": [5000, "Ramen ~¥2,500 pp + walk/bus home"],
+    "d12 07:00": [740, "Subway ¥220 + JR ¥150 pp"],
+    "d12 07:30": [0, "Free"],
+    "d12 09:30": [480, "JR ¥240 pp"],
+    "d12 10:15": [2000, "¥700 + ¥300 hall interior pp"],
+    "d12 11:30": [4000, "Matcha parfait ~¥2,000 pp"],
+    "d12 13:00": [3000, "Usucha ¥1,500 pp"],
+    "d12 13:45": [4480, "JR ¥240 pp + lunch ~¥2,000 pp"],
+    "d12 15:15": [1400, "Coffee ~¥700 pp"],
+    "d12 18:00": [52600, "¥22,000 course + 15% ≈ ¥25,300 pp + taxi ~¥1,000 each way"],
+    "d13 08:15": [2000, "Taxi ~¥2,000"],
+    "d13 09:00": [1000, "¥500 pp"],
+    "d13 10:45": [1200, "Grounds free; Sanmon gate ~¥600 pp"],
+    "d13 11:30": [2400, "¥600 pp + matcha set ~¥600 pp"],
+    "d13 12:30": [5100, "Taxi ~¥1,500 + ramen ~¥1,800 pp"],
+    "d13 14:00": [2200, "Taxi ~¥1,200 + ¥500 pp"],
+    "d13 15:00": [1600, "Coffee ~¥800 pp"],
+    "d13 15:45": [2400, "Tea set ~¥1,200 pp"],
+    "d13 17:00": [0, "Free"],
+    "d13 18:30": [41500, "Omakase ~¥15,000–30,000 pp + taxi home ~¥1,500"],
+    "d14 08:00": [3000, "Subway ¥220 + Kintetsu Ltd Exp ¥1,280 pp"],
+    "d14 09:45": [1600, "¥800 pp"],
+    "d14 11:00": [7000, "~¥3,500 pp"],
+    "d14 12:15": [0, "Free"],
+    "d14 13:00": [1400, "Outer area free; inner ¥700 pp"],
+    "d14 14:15": [2400, "~¥1,200 pp"],
+    "d14 15:00": [400, "Mochi ~¥200 pp"],
+    "d14 16:30": [1960, "Kintetsu Express ¥760 + subway ¥220 pp"],
+    "d14 19:00": [21500, "Sukiyaki ~¥8,000–11,000 pp + taxi ~¥1,000"],
+    "d15 08:00": [440, "Subway ¥220 pp"],
+    "d15 08:20": [1400, "2 medium lockers ~¥700 each"],
+    "d15 08:40": [480, "JR ¥240 pp"],
+    "d15 09:10": [0, "Free"],
+    "d15 09:45": [1000, "Garden ¥500 pp"],
+    "d15 11:15": [15000, "Halal yakiniku ¥6,500 / sukiyaki ¥7,700 pp"],
+    "d15 12:45": [480, "JR ¥240 pp"],
+    "d15 13:30": [1160, "JR ¥580 pp"],
+    "d15 14:15": [1200, "Taxi ~¥1,000–1,300 (or walk 20 min, free)"],
+    "d15 15:45": [1700, "Subway ¥240 pp; castle museum ¥600 pp optional"],
+    "d15 17:30": [480, "Subway ¥240 pp"],
+    "d15 19:00": [25500, "A5 yakiniku ~¥8,000–15,000 pp + taxi home ~¥1,500"],
+    "d16 08:30": [1400, "Coffee ~¥700 pp"],
+    "d16 09:30": [840, "JR ¥420 pp"],
+    "d16 11:30": [0, "Free (donation welcome)"],
+    "d16 12:45": [40000, "Halal Kobe beef lunch ~¥15,000–25,000 pp (halal wagyu ~¥9,000)"],
+    "d16 15:45": [2400, "Port Tower deck ~¥1,200 pp (optional)"],
+    "d16 17:45": [840, "JR ¥420 pp"],
+    "d16 18:45": [0, "Free"],
+    "d16 19:45": [16000, "Halal yakiniku ~¥6,000–10,000 pp (ramen ~¥3,000 pp)"],
+    "d17 07:15": [2800, "Taxi ~¥2,500–3,000"],
+    "d17 08:06": [0, "Already paid (SmartEX)"],
+    "d17 11:00": [300, "JR ¥150 pp"],
+    "d17 12:00": [3300, "JR ¥150 pp + ramen ~¥1,500 pp"],
+    "d17 13:15": [360, "Ginza Line ¥180 pp; temple free"],
+    "d17 14:30": [1600, "Gelato ~¥800 pp"],
+    "d17 15:30": [360, "Subway ¥180 pp"],
+    "d17 17:30": [6000, "Skytree ~¥2,100–3,500 pp"],
+    "d17 19:00": [23800, "Halal wagyu ~¥7,000–15,000 pp + taxi home ~¥1,800"],
+    "d18 08:30": [420, "JR ¥210 pp"],
+    "d18 09:00": [0, "Free"],
+    "d18 11:15": [0, "Free"],
+    "d18 13:00": [7000, "~¥2,000–5,000 pp"],
+    "d18 14:15": [2500, "Coffee beans ~¥2,000–3,000/bag"],
+    "d18 15:45": [6000, "~¥2,500–3,400 pp online"],
+    "d18 17:15": [0, "Free"],
+    "d18 18:30": [24400, "Halal wagyu ~¥8,000–15,000 pp + JR home ¥210 pp"],
+    "d19 09:00": [0, "Free"],
+    "d19 11:15": [6000, "Halal hamburg ~¥2,500–3,500 pp"],
+    "d19 12:30": [3000, "Matcha ~¥1,500 pp"],
+    "d19 14:30": [8600, "teamLab ~¥3,800–4,200 pp + subway"],
+    "d19 17:30": [5400, "City View ~¥2,000–2,500 pp + subway"],
+    "d19 19:30": [20000, "A5 wagyu ~¥5,000–15,000 pp"],
+    "d20 12:00": [300, "JR ¥150 pp"],
+    "d20 12:33": [0, "Covered by your N'EX Round Trip ticket"],
+    "d20 13:30": [2400, "Udon ~¥800–1,500 pp"],
+  };
+
+  // alt: 1–2 alternatives per stop: { place, why } or { title, why }
+  const ALTS = {
+    "d10 21:00": [{ place: "k-honolu-stn", why: "Open till 22:00 near Kyoto Station: eat before the taxi" }, { title: "Konbini dinner", why: "7-Eleven/Lawson onigiri, eggs, fruit (~¥1,000 for two)" }],
+    "d11 08:15": [{ place: "k-here", why: "Café 10 min north of the hotel" }, { place: "k-smart", why: "Classic 1932 kissaten with famous hotcakes" }],
+    "d11 09:00": [{ place: "k-ryoanji", why: "Famous Zen rock garden 5 min away (or add after Kinkaku-ji)" }, { place: "k-kitano", why: "Big atmospheric shrine, free" }],
+    "d11 10:15": [{ place: "k-gyoen", why: "Skip the castle; longer, free walk in the Imperial Park" }],
+    "d11 13:15": [{ place: "k-honolu", why: "Cheaper halal ramen, no booking" }, { place: "k-shinjukutei", why: "Halal wagyu ramen in Gion" }],
+    "d11 14:30": [{ place: "k-shimogamo", why: "Ancient forest shrine 10 min north of the mosque" }],
+    "d11 15:30": [{ place: "k-smart", why: "Kissaten coffee & hotcakes on Teramachi" }, { place: "k-here", why: "Café with pastries" }],
+    "d11 16:30": [{ place: "k-pontocho", why: "Lantern-lit alley stroll instead" }],
+    "d11 17:30": [{ place: "k-kyotostnview", why: "Free rooftop & Skyway at Kyoto Station" }],
+    "d11 19:00": [{ place: "k-ayam", why: "Halal ramen 10 min walk from the hotel" }, { place: "k-halra", why: "Wagyu sukiyaki splurge (book)" }],
+    "d12 07:30": [{ place: "k-tofukuji", why: "Quieter Zen temple one stop away" }],
+    "d12 10:15": [{ place: "u-genji", why: "Indoor museum if it's cold or raining" }],
+    "d12 11:30": [{ place: "u-omotesando", why: "Matcha soft-serve on the temple approach street" }],
+    "d12 13:00": [{ place: "u-tokichi", why: "Hands-on tea-grinding experience (book online)" }, { place: "u-genji", why: "Tale of Genji Museum" }],
+    "d12 13:45": [{ place: "u-yamagoya", why: "Vegan set lunch in Uji (closed Thu)" }, { place: "k-ayam", why: "Halal ramen near the hotel" }],
+    "d12 15:15": [{ place: "k-goodman", why: "Roaster 5 min from the hotel" }],
+    "d12 18:00": [{ place: "k-sudaku-teppan", why: "Kobe beef teppanyaki in Gion (~¥10,000 pp)" }, { place: "k-halra", why: "Halal wagyu sukiyaki (~¥10,000 pp)" }],
+    "d12 20:15": [{ place: "k-shirakawa", why: "Lantern-lit canal street in Gion" }],
+    "d13 09:00": [{ place: "k-honenin", why: "Free, mossy temple just off the path" }],
+    "d13 10:45": [{ place: "k-heian", why: "Giant vermilion shrine 10 min away" }],
+    "d13 11:30": [{ place: "k-heian", why: "Heian Shrine garden" }, { place: "k-photo", why: "Small photography museum nearby" }],
+    "d13 12:30": [{ place: "k-shinjukutei", why: "Halal wagyu ramen in Gion" }, { place: "k-sudaku-teppan", why: "Kobe beef lunch set in Gion" }],
+    "d13 14:00": [{ place: "k-kodaiji", why: "Elegant temple with a bamboo grove, fewer crowds" }],
+    "d13 15:00": [{ place: "k-muge", why: "Tea salon near Kōdai-ji" }],
+    "d13 15:45": [{ place: "k-kodaiji", why: "Kōdai-ji & its bamboo grove" }],
+    "d13 17:00": [{ place: "k-pontocho", why: "Pontochō alley by the river" }],
+    "d13 18:30": [{ place: "k-sudaku-teppan", why: "Kobe beef teppanyaki in Gion (book)" }, { place: "k-shinjukutei", why: "Casual halal wagyu ramen" }],
+    "d14 11:00": [{ place: "n-gyumon", why: "Halal wagyu ramen by Kintetsu-Nara" }, { place: "n-py", why: "Cheaper halal curry (cash only)" }],
+    "d14 12:15": [{ place: "n-isuien", why: "Elegant strolling garden" }],
+    "d14 13:00": [{ place: "n-isuien", why: "Isuien Garden instead of the forest walk" }],
+    "d14 14:15": [{ place: "n-naramachi", why: "More time in the old town" }],
+    "d14 19:00": [{ place: "k-honolu", why: "Casual halal ramen, no booking" }, { place: "k-ayam", why: "Halal ramen near the hotel" }],
+    "d15 09:45": [{ place: "k-okochi", why: "Hillside villa garden with matcha included" }],
+    "d15 10:45": [{ place: "k-monkey", why: "Wild monkeys & city panorama (20-min climb)" }],
+    "d15 11:15": [{ place: "k-oagari", why: "Halal wagyu with prayer room, no booking needed" }, { place: "k-honolu-stn", why: "Eat at Kyoto Station on the way" }],
+    "d15 15:45": [{ place: "o-umedasky", why: "Sunset rooftop view near the apartment" }, { place: "o-nakanoshima", why: "Riverside lights, 10 min walk" }],
+    "d15 17:30": [{ place: "o-shinsaibashi", why: "Covered shopping arcade" }],
+    "d15 19:00": [{ place: "o-gyumon", why: "Halal wagyu ramen, no booking" }, { place: "o-marhaba", why: "Halal ramen by Dōtonbori" }],
+    "d16 08:30": [{ place: "o-sot", why: "Specialty coffee at Tenmabashi" }],
+    "d16 10:15": [{ place: "kb-nunobiki", why: "Ropeway & herb gardens with city views" }],
+    "d16 12:45": [{ place: "kb-misono", why: "Splurge: the birthplace of teppanyaki" }, { place: "kb-alis", why: "Budget halal Pakistani near the mosque" }],
+    "d16 15:45": [{ place: "kb-harborland", why: "Straight to the harbour mall & Ferris wheel" }],
+    "d16 16:30": [{ place: "kb-nunobiki", why: "Night view from the ropeway" }],
+    "d16 18:45": [{ place: "o-umedasky", why: "Floating Garden night view" }],
+    "d16 19:45": [{ place: "o-buyuden", why: "Halal wagyu ramen, no booking" }, { place: "o-gyumon", why: "Halal wagyu ramen in Dōtonbori" }],
+    "d17 12:00": [{ place: "t-hangry", why: "Halal fried chicken 3 min from the hotel" }, { place: "t-shoutaian", why: "A5 wagyu lunch set near the hotel" }],
+    "d17 14:30": [{ place: "t-salam", why: "Halal snacks & souvenirs" }],
+    "d17 17:30": [{ place: "t-ueno", why: "Ameyoko market evening stroll" }],
+    "d17 19:00": [{ place: "t-gyumon-asakusa", why: "Halal wagyu ramen by Kaminarimon" }, { place: "t-honolu-asakusa", why: "Halal ramen behind Sensō-ji" }],
+    "d18 13:00": [{ place: "t-camii", why: "Halal market & café in the mosque" }, { place: "t-honolu-ebisu", why: "Halal ramen in Ebisu" }],
+    "d18 14:15": [{ place: "t-harajuku", why: "Takeshita-dōri street fashion" }],
+    "d18 15:45": [{ title: "Shibuya Parco / Mag's Park rooftop", why: "Free crossing views, no booking" }],
+    "d18 18:30": [{ place: "t-wagyustall", why: "Casual halal wagyu bowls" }, { place: "t-slice", why: "Wagyu shabu-shabu (Muslim-friendly, not certified)" }],
+    "d19 09:00": [{ place: "t-kandamyojin", why: "Colorful shrine 10 min from the hotel" }],
+    "d19 11:15": [{ place: "t-ayam", why: "Halal ramen (Okachimachi)" }, { place: "t-hangry", why: "Halal fried chicken near the hotel" }],
+    "d19 12:30": [{ place: "t-akiba", why: "Electronics & anime instead of Ginza" }],
+    "d19 14:30": [{ place: "t-neel", why: "Nakameguro café + Meguro River walk" }, { place: "t-ueno", why: "Ueno Park museums & Ameyoko" }],
+    "d19 17:30": [{ place: "t-marunouchi", why: "Free illuminations 10 min from the hotel" }],
+    "d19 19:30": [{ place: "t-shinjukutei", why: "Halal wagyu ramen in Shinjuku" }, { place: "t-panga-ueno", why: "Halal wagyu yakiniku in Ueno" }],
+    "d20 08:00": [{ place: "t-akiba", why: "Akihabara browsing" }],
+  };
+
+  days.forEach((d) => (d.items || []).forEach((it) => {
+    const key = `${d.id} ${it.time}`;
+    if (COSTS[key]) { it.yen = COSTS[key][0]; it.cost = COSTS[key][1]; }
+    if (ALTS[key]) it.alt = ALTS[key];
+  }));
+
   const bookings = [
     { id: "b-flight", icon: "✈️", title: "UA837 SFO → NRT · UA838 NRT → SFO", status: "booked", when: "Dec 9 10:45 → Dec 10 15:05 · Dec 20 16:55 → 09:30", details: "Narita Terminal 1 (South Wing). Online check-in 24 h before." },
     { id: "b-yukari", icon: "🏨", title: "Yukari Kyoto · 5 nights", status: "booked", when: "Dec 10–15", details: "<b>Message them now:</b> flight UA837, ETA ~20:30, and what to do if you're late (desk may close 22:00)." },
@@ -491,6 +673,16 @@
         <li><b>Dec 15:</b> coin lockers at Kyoto Station (medium/large ~¥500–800, Suica works) while you see Arashiyama. Go before ~10:00, when lockers fill up.</li>
         <li><b>Dec 17 and 20:</b> the Tokyo hotel's 24-h front desk holds bags before check-in and after check-out.</li>
         <li><b>Shopping:</b> pack a foldable bag. If you buy too much, Yamato can ship a box from any convenience store to Narita (send ≥ 2 days before the flight) or home.</li>
+      </ul>`,
+    },
+    {
+      title: "Typical prices (for budgeting)",
+      html: `<ul>
+        <li><b>Taxi:</b> Kyoto/Osaka ~¥500–600 to start, then roughly ¥1,000 per extra 2–3 km. Most city hops are ¥1,200–2,500. Tokyo starts at ~¥500. There's a 20% late-night surcharge 22:00–05:00. Fares are per car, so for two people a taxi often costs about the same as two bus/subway tickets plus walking.</li>
+        <li><b>Subway/bus:</b> ¥180–280 per ride (Kyoto bus flat ¥230).</li>
+        <li><b>Meals (per person):</b> halal ramen ¥1,500–2,500 · halal wagyu yakiniku ¥6,000–15,000 · Kobe beef lunch ¥15,000–25,000 · kaiseki ¥25,000+ · konbini meal ¥600–1,000.</li>
+        <li><b>Temples & sights:</b> usually ¥500–1,000 pp; many shrines are free.</li>
+        <li>Costs shown on each stop are estimates <b>for both of you</b>, excluding hotels.</li>
       </ul>`,
     },
     {
@@ -554,11 +746,8 @@
     { id: "c9", group: "Before Dec 9", text: "Offline Google Maps + Google Translate Japanese downloaded" },
     { id: "c10", group: "Before Dec 9", text: "Notify bank of travel; bring a no-foreign-fee card + ¥30–50k cash" },
     { id: "p1", group: "Packing", text: "Passports + printed hotel addresses in Japanese" },
-    { id: "p2", group: "Packing", text: "Carry-on within United limits (22×14×9 in) + backpack as personal item; liquids ≤100 ml in a clear bag" },
     { id: "p3", group: "Packing", text: "Warm layers, gloves, comfortable walking shoes, slip-ons for temples" },
-    { id: "p4", group: "Packing", text: "Small coin purse (Japan uses lots of coins) + small trash bag (few public bins)" },
     { id: "p5", group: "Packing", text: "Portable prayer mat + qibla app; travel-size compass as backup" },
-    { id: "p6", group: "Packing", text: "Power bank (must be in carry-on), US plugs work in Japan (Type A, 100V)" },
     { id: "p7", group: "Packing", text: "Foldable extra bag for shopping/souvenirs" },
   ];
 
@@ -583,5 +772,5 @@
   // Firebase Realtime Database URL for live sync between phones (set once; see Info → Sync).
   const syncDb = "https://japan-2026-362ac-default-rtdb.firebaseio.com";
 
-  window.TRIP = { syncDb, version: "2026-12-02c", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
+  window.TRIP = { syncDb, version: "2026-12-02d", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
 })();

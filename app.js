@@ -22,7 +22,7 @@
     syncedAt: null,
   });
   let S = loadState();
-  let ui = { tab: "today", planDay: null, foodCity: "all", foodType: "all", placesCity: "all", placesType: "all", query: "", nearMe: false, mapCity: "all", editMode: false };
+  let ui = { tab: "today", planDay: null, foodCity: "all", foodType: "all", placesCity: "all", placesType: "all", query: "", nearMe: false, mapCity: "all", open: new Set() };
   let myPos = null;
   let map = null;
 
@@ -182,13 +182,21 @@
   function japanNowHM() {
     return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
   }
+  // Search by place name (not coordinates) so Google opens the place page with photos and reviews.
   function mapsQuery(p) {
-    if (p.addr) return `${p.name}, ${p.addr}`;
-    if (p.lat) return `${p.lat},${p.lng}`;
-    return `${p.name}, ${cityName(p.city)}, Japan`;
+    if (p.q) return p.q;
+    const name = p.name.replace(/\s*\([^)]*\)/g, "").replace(/\s*·\s*/g, " ").trim();
+    const city = T.cities[p.city] && !["other", "travel", "narita"].includes(p.city) ? cityName(p.city) : "";
+    return city && !name.toLowerCase().includes(city.toLowerCase()) ? `${name}, ${city}` : name;
   }
-  const mapsUrl = (p) => p.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery(p))}`;
+  const mapsUrl = (p) => p.url || (p.cid ? `https://www.google.com/maps?cid=${p.cid}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery(p))}`);
   const dirUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapsQuery(p))}&travelmode=transit`;
+  const yen = (n) => `¥${Math.round(n).toLocaleString("en-US")}`;
+  const dayTotal = (d) => (d.items || []).reduce((s, it) => {
+    const b = baseItems[it.id];
+    const y = it.yen != null ? it.yen : b && b.title === it.title ? b.yen || 0 : 0;
+    return s + (it.optional ? 0 : y);
+  }, 0);
   function distKm(a, b) {
     if (!a || !b || a.lat == null || b.lat == null) return null;
     const R = 6371, dLat = ((b.lat - a.lat) * Math.PI) / 180, dLng = ((b.lng - a.lng) * Math.PI) / 180;
@@ -286,38 +294,82 @@
       <div class="tiny muted" style="margin-top:6px">Approx. for ${esc(c.name)} (MWL, Asr ${S.asrHanafi ? "Hanafi" : "standard"}). Confirm with Muslim Pro / local mosque.</div>`;
   }
 
+  const HALAL_SHORT = { certified: "Halal", muslim: "Halal", friendly: "Halal menu", verify: "Check halal", no: "Not halal" };
+
+  function altHtml(day, idx, a, ai, editable) {
+    const p = place(a.place);
+    const name = a.title || (p ? p.name : "");
+    return `<div class="alt-row">
+      <div class="grow">
+        ${p ? `<a href="#" data-act="place" data-id="${p.id}"><b>${esc(name)}</b></a>` : `<b>${esc(name)}</b>`}
+        ${p && p.halal && isFood(p) ? ` <span class="chip ${HALAL[p.halal][1]}">${HALAL_SHORT[p.halal]}</span>` : ""}
+        ${a.why ? `<div class="tiny muted">${esc(a.why)}</div>` : ""}
+      </div>
+      <div class="row">
+        ${p ? `<a class="btn small" href="${mapsUrl(p)}" target="_blank" rel="noopener">Maps</a>` : ""}
+        ${editable ? `<button class="btn small" data-act="swap" data-day="${day.id}" data-idx="${idx}" data-alt="${ai}" title="Use this instead">⇄ Swap</button>` : ""}
+      </div>
+    </div>`;
+  }
+
+  const baseItems = Object.fromEntries(T.days.flatMap((d) => d.items || []).map((i) => [i.id, i]));
   function itemHtml(day, it, idx, editable) {
+    const base = baseItems[it.id];
+    if (base && it.title === base.title) {
+      if (!it.alt && base.alt) it.alt = clone(base.alt);
+      if (it.yen == null && base.yen != null) { it.yen = base.yen; it.cost = base.cost; }
+    }
     const p = place(it.place);
     const done = !!S.done[it.id];
+    const open = ui.open.has(it.id);
     const icon = KIND_ICON[it.kind] || (p ? catIcon(p.cat) : "•");
-    const links = [];
-    if (p) {
-      links.push(`<a href="${dirUrl(p)}" target="_blank" rel="noopener">Directions</a>`);
-      links.push(`<a href="#" data-act="place" data-id="${p.id}">Details</a>`);
-    }
-    if (it.link) links.push(`<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.linkLabel || "Link")}</a>`);
-    return `<li class="tl-item ${done ? "done" : ""} ${it.optional ? "optional" : ""}">
-      <div class="tl-time">${esc(it.time || "")}</div>
-      <div>
-        <div class="tl-title"><span class="kind">${icon}</span>${esc(it.title)}</div>
-        ${p && p.halal && isFood(p) ? `<div class="place-meta" style="margin-top:4px"><span class="chip ${HALAL[p.halal][1]}">${HALAL[p.halal][0]}</span></div>` : ""}
+    const alts = it.alt || [];
+    const hasMore = it.notes || p || alts.length || it.cost || editable;
+    const tags = [];
+    if (p && p.halal && isFood(p)) tags.push(`<span class="chip ${HALAL[p.halal][1]}">${HALAL_SHORT[p.halal]}</span>`);
+    if (it.yen != null) tags.push(`<span class="chip cost">${it.yen ? "≈" + yen(it.yen) : "Free"}</span>`);
+    if (alts.length) tags.push(`<span class="chip alt-count">⇄ ${alts.length}</span>`);
+    let body = "";
+    if (open) {
+      const links = [];
+      if (p) {
+        links.push(`<a class="btn small primary" href="${dirUrl(p)}" target="_blank" rel="noopener">Directions</a>`);
+        links.push(`<a class="btn small" href="${mapsUrl(p)}" target="_blank" rel="noopener">Google Maps</a>`);
+        links.push(`<button class="btn small" data-act="place" data-id="${p.id}">Info</button>`);
+      }
+      if (it.link) links.push(`<a class="btn small" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.linkLabel || "Link")}</a>`);
+      body = `<div class="tl-body">
         ${it.notes ? `<div class="tl-notes">${esc(it.notes)}</div>` : ""}
-        ${links.length ? `<div class="tl-links">${links.join("")}</div>` : ""}
+        ${it.cost ? `<div class="tl-notes">💴 ${esc(it.cost)} <span class="muted">(est. for two)</span></div>` : ""}
+        ${links.length ? `<div class="row wrap" style="margin-top:8px">${links.join("")}</div>` : ""}
+        ${alts.length ? `<div class="alt-box"><h4>Alternatives</h4>${alts.map((a, ai) => altHtml(day, idx, a, ai, editable)).join("")}</div>` : ""}
+        ${editable ? `<div class="edit-tools">
+          <button data-act="up" data-day="${day.id}" data-idx="${idx}">↑ Earlier</button>
+          <button data-act="down" data-day="${day.id}" data-idx="${idx}">↓ Later</button>
+          <button data-act="edit" data-day="${day.id}" data-idx="${idx}">✎ Edit</button>
+        </div>` : ""}
+      </div>`;
+    }
+    return `<li class="tl-item ${done ? "done" : ""} ${it.optional ? "optional" : ""} ${open ? "open" : ""}">
+      <div class="tl-time">${esc(it.time || "")}</div>
+      <div class="tl-main" ${hasMore ? `data-act="toggle" data-id="${it.id}"` : ""}>
+        <div class="tl-title"><span class="kind">${icon}</span>${esc(it.title)}${hasMore ? `<span class="chev-s">${open ? "▴" : "▾"}</span>` : ""}</div>
+        ${tags.length && !open ? `<div class="tl-tags">${tags.join("")}</div>` : ""}
+        ${body}
       </div>
       <div class="tl-actions">
         <button class="check ${done ? "on" : ""}" data-act="done" data-id="${it.id}" aria-label="Mark done">${done ? "✓" : ""}</button>
-        ${editable ? `<div class="edit-tools">
-          <button data-act="up" data-day="${day.id}" data-idx="${idx}" aria-label="Move up">↑</button>
-          <button data-act="down" data-day="${day.id}" data-idx="${idx}" aria-label="Move down">↓</button>
-          <button data-act="edit" data-day="${day.id}" data-idx="${idx}" aria-label="Edit">✎</button>
-        </div>` : ""}
       </div>
     </li>`;
   }
 
+  function fold(title, inner, { open = false, cls = "" } = {}) {
+    return `<details class="fold ${cls}" ${open ? "open" : ""}><summary>${title}</summary><div class="fold-body">${inner}</div></details>`;
+  }
+
   function foodPicksHtml(day) {
     if (!day.food || !day.food.length) return "";
-    return `<div class="section-title">Halal food picks for this day</div><div class="food-picks">${day.food
+    return fold("🍽️ Halal food picks", `<div class="food-picks">${day.food
       .map((f) => {
         const list = (f.places || []).map(place).filter(Boolean);
         return `<div class="food-pick"><div class="meal">${esc(f.meal)}</div>
@@ -326,7 +378,7 @@
             ${p.halal ? `<span class="chip ${HALAL[p.halal][1]}">${p.halal === "certified" ? "Certified" : p.halal === "muslim" ? "Halal" : p.halal === "friendly" ? "Halal menu" : p.halal === "verify" ? "Check" : "Not halal"}</span>` : ""}</div>`).join("")}
           ${f.note ? `<div class="tiny muted" style="margin-top:5px">${esc(f.note)}</div>` : ""}</div>`;
       })
-      .join("")}</div>`;
+      .join("")}</div>`);
   }
 
   function dayCardHtml(day, { editable = false } = {}) {
@@ -341,12 +393,15 @@
         </div>
       </div>
       ${day.summary ? `<div class="day-summary" style="margin-top:8px">${esc(day.summary)}</div>` : ""}
-      ${(day.alerts || []).map((a) => `<div class="callout ${a.type || "warn"}">${a.html}</div>`).join("")}
+      ${dayTotal(day) ? `<div class="tiny muted" style="margin-top:4px">💴 ≈ ${yen(dayTotal(day))} for two today (estimate, excl. hotel & optional stops)</div>` : ""}
+      ${(day.alerts || []).length ? fold(`⚠️ ${day.alerts.length === 1 ? "1 heads-up" : day.alerts.length + " heads-ups"} for this day`, day.alerts.map((a) => `<div class="callout ${a.type || "warn"}">${a.html}</div>`).join(""), { cls: "alerts" }) : ""}
       <ul class="timeline">${(day.items || []).map((it, i) => itemHtml(day, it, i, editable)).join("")}</ul>
-      ${editable ? `<div class="row wrap" style="margin-top:8px"><button class="btn small" data-act="add" data-day="${day.id}">＋ Add stop</button><button class="btn small" data-act="copyday" data-day="${day.id}">Copy as text</button></div>` : ""}
-      ${foodPicksHtml(day)}
-      ${(day.alts || []).map((a) => `<div class="alt-box"><h4>${esc(a.title)}</h4><ul>${a.items.map((x) => `<li>${x}</li>`).join("")}</ul></div>`).join("")}
-      ${day.date >= "2026-12-10" ? `<div class="section-title">Prayer times</div>${prayerBlock(day.date, day.prayerCity || day.base || day.city)}` : ""}
+      ${editable ? `<div class="row wrap" style="margin-top:4px"><button class="btn small" data-act="add" data-day="${day.id}">＋ Add stop</button><button class="btn small ghost" data-act="copyday" data-day="${day.id}">Copy as text</button></div>` : ""}
+      <div class="folds">
+        ${foodPicksHtml(day)}
+        ${(day.alts || []).length ? fold("💡 Ideas & backups", day.alts.map((a) => `<h4>${esc(a.title)}</h4><ul>${a.items.map((x) => `<li>${x}</li>`).join("")}</ul>`).join("")) : ""}
+        ${day.date >= "2026-12-10" ? fold("🕌 Prayer times", prayerBlock(day.date, day.prayerCity || day.base || day.city)) : ""}
+      </div>
     </div>`;
   }
 
@@ -363,10 +418,12 @@
           <div class="countdown">${d} days ${h} h</div>
           <div class="small">UA flight Dec 9 · 10:45 AM → Narita Dec 10</div>
         </div>
-        ${todos.length ? `<div class="section-title">Before you fly (${todos.length})</div>
-          <div class="card">${todos.map((b) => bookingRow(b)).join("")}<button class="btn small" data-tab-go="info">See all bookings →</button></div>` : ""}
-        <div class="section-title">First days preview</div>
-        ${ds.slice(0, 2).map((d) => dayCardHtml(d)).join("")}`;
+        ${todos.length ? `<div class="section-title">To book before you fly (${todos.length})</div>
+          <div class="card">${todos.slice(0, 5).map((b) => `<div class="row between" style="padding:6px 0;border-top:1px dashed var(--line)"><span class="grow small">${b.icon} <b>${esc(b.title)}</b>${b.when ? `<br><span class="muted">${esc(b.when)}</span>` : ""}</span>${b.deadline ? `<span class="chip book">${esc(b.deadline)}</span>` : ""}</div>`).join("")}
+          <button class="btn small" data-tab-go="info" style="margin-top:8px">${todos.length > 5 ? `All ${todos.length} bookings →` : "Booking details →"}</button></div>` : ""}
+        <div class="section-title">The trip at a glance</div>
+        <div class="card">${ds.map((d, k) => `<div class="row between" style="padding:6px 0;border-top:${k ? "1px dashed var(--line)" : "0"}">
+          <a href="#" data-act="pickday" data-day="${d.id}" class="grow small"><b>${fmtDate(d.date)}</b> · <span style="color:var(--ink)">${esc(d.title)}</span></a></div>`).join("")}</div>`;
     }
     const day = ds[i];
     const now = japanNowHM();
@@ -399,15 +456,12 @@
     return `<div class="card place">
       <div class="row between"><div class="place-name grow">${catIcon(p.cat)} ${esc(p.name)}</div>${d != null ? `<span class="dist">${fmtDist(d)}</span>` : ""}</div>
       <div class="place-meta">${chipsFor(p)}</div>
-      ${p.notes ? `<div class="place-notes">${esc(p.notes)}</div>` : ""}
-      <div class="tiny muted">${[p.price, p.hours, p.station ? "🚉 " + p.station : ""].filter(Boolean).map(esc).join(" · ")}</div>
+      ${p.notes ? `<div class="place-notes clamp">${esc(p.notes)}</div>` : ""}
       ${meta(p.id).note ? `<div class="callout info small">📝 ${esc(meta(p.id).note)}</div>` : ""}
       <div class="place-actions">
-        <a class="btn small primary" href="${dirUrl(p)}" target="_blank" rel="noopener">Directions</a>
-        <a class="btn small" href="${mapsUrl(p)}" target="_blank" rel="noopener">Maps</a>
-        ${p.bookUrl ? `<a class="btn small" href="${esc(p.bookUrl)}" target="_blank" rel="noopener">Book</a>` : ""}
-        <button class="btn small" data-act="addplace" data-id="${p.id}">＋ Day</button>
-        <button class="btn small ghost" data-act="place" data-id="${p.id}">More</button>
+        <a class="btn small primary" href="${mapsUrl(p)}" target="_blank" rel="noopener">Google Maps</a>
+        <a class="btn small" href="${dirUrl(p)}" target="_blank" rel="noopener">Directions</a>
+        <button class="btn small ghost" data-act="place" data-id="${p.id}">More…</button>
       </div>
     </div>`;
   }
@@ -479,7 +533,7 @@
     if (ui.mapCity !== "all") ps = ps.filter((p) => p.city === ui.mapCity);
     const markers = ps.map((p) => {
       const icon = L.divIcon({ className: "", html: `<div class="pin" style="background:${pinColor(p)}"><span>${catIcon(p.cat)}</span></div>`, iconSize: [26, 26], iconAnchor: [13, 26] });
-      return L.marker([p.lat, p.lng], { icon }).addTo(map).bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.area || cityName(p.city))}${p.halal && HALAL[p.halal] ? `<br>${HALAL[p.halal][0]}` : ""}<br><a href="${dirUrl(p)}" target="_blank">Directions</a> · <a href="#" data-act="place" data-id="${p.id}">Details</a>`);
+      return L.marker([p.lat, p.lng], { icon }).addTo(map).bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.area || cityName(p.city))}${p.halal && HALAL[p.halal] ? `<br>${HALAL[p.halal][0]}` : ""}<br><a href="${mapsUrl(p)}" target="_blank">Google Maps</a> · <a href="${dirUrl(p)}" target="_blank">Directions</a> · <a href="#" data-act="place" data-id="${p.id}">Info</a>`);
     });
     if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.1));
     else map.setView([35.0, 135.76], 12);
@@ -505,25 +559,28 @@
     const groups = {};
     T.checklist.forEach((c) => (groups[c.group] = groups[c.group] || []).push(c));
     const cityToday = (() => { const i = currentDayIndex(); const d = days()[Math.max(i, 1)]; return d.prayerCity || d.base || d.city; })();
+    const totals = days().map((d) => [d, dayTotal(d)]).filter(([, t]) => t);
+    const grand = totals.reduce((s, [, t]) => s + t, 0);
+    const todoCount = T.bookings.filter((b) => (S.bookings[b.id] || b.status) === "todo").length;
+    const card = (title, inner, opts) => fold(title, inner, Object.assign({ cls: "card" }, opts));
     return `<h2>Trip info</h2>
-      <div class="section-title">Bookings & reservations</div>
-      <div class="card">${T.bookings.map(bookingRow).join("")}</div>
-
-      ${T.infoSections.map((s) => `<div class="section-title">${esc(s.title)}</div><div class="card small">${s.html}</div>`).join("")}
-
-      <div class="section-title">Halal card (show to staff)</div>
-      <div class="card"><div class="big-jp">${T.halalCard.jp}</div><div class="small muted" style="margin-top:8px">${esc(T.halalCard.en)}</div>
-        <button class="btn small" style="margin-top:8px" data-act="fullcard">Show full screen</button></div>
-
-      <div class="section-title">Useful phrases</div>
-      <div class="card">${T.phrases.map((p) => `<div class="phrase"><div class="jp">${p.jp}</div><div class="ro">${esc(p.ro)}</div><div class="small">${esc(p.en)}</div></div>`).join("")}</div>
-
-      <div class="section-title">Prayer times today</div>
-      <div class="card">${prayerBlock(japanToday() >= "2026-12-10" ? japanToday() : "2026-12-10", cityToday)}
-        <label class="row small" style="margin-top:8px"><input type="checkbox" data-act="hanafi" ${S.asrHanafi ? "checked" : ""}/> Use Hanafi Asr</label></div>
-
-      <div class="section-title">Checklists</div>
-      ${Object.entries(groups).map(([g, items]) => `<div class="card checklist"><h3>${esc(g)}</h3>${items.map((c) => `<label><input type="checkbox" data-act="check" data-id="${c.id}" ${S.checks[c.id] ? "checked" : ""}/><span>${c.text}</span></label>`).join("")}</div>`).join("")}
+      ${(() => {
+        const st = (b) => S.bookings[b.id] || b.status;
+        const pending = T.bookings.filter((b) => !["booked", "done"].includes(st(b)));
+        const settled = T.bookings.filter((b) => ["booked", "done"].includes(st(b)));
+        return card(`📋 Bookings & reservations${todoCount ? ` <span class="chip book">${todoCount} to do</span>` : ""}`,
+          pending.map(bookingRow).join("") + (settled.length ? fold(`✓ Already booked (${settled.length})`, settled.map(bookingRow).join("")) : ""), { open: todoCount > 0 });
+      })()}
+      ${card(`💴 Budget estimate · ≈ ${yen(grand)} for two`, `<div class="small muted">Activities, transport and meals listed in the plan (excluding hotels, flights, shopping and optional stops).</div>
+        ${totals.map(([d, t]) => `<div class="row between small" style="padding:4px 0;border-top:1px dashed var(--line)"><a href="#" data-act="pickday" data-day="${d.id}" class="grow">${fmtDate(d.date)} · ${esc(cityName(d.base || d.city))}</a><b>${yen(t)}</b></div>`).join("")}
+        <div class="row between" style="padding-top:6px;border-top:2px solid var(--line)"><b>Total</b><b>${yen(grand)} <span class="muted small">(~$${Math.round(grand / 150).toLocaleString()} at ¥150/$)</span></b></div>`)}
+      ${card("🕌 Prayer times today", `${prayerBlock(japanToday() >= "2026-12-10" ? japanToday() : "2026-12-10", cityToday)}
+        <label class="row small" style="margin-top:8px"><input type="checkbox" data-act="hanafi" ${S.asrHanafi ? "checked" : ""}/> Use Hanafi Asr</label>`)}
+      ${card("🥢 Halal card (show to staff)", `<div class="big-jp">${T.halalCard.jp}</div><div class="small muted" style="margin-top:8px">${esc(T.halalCard.en)}</div>
+        <button class="btn small" style="margin-top:8px" data-act="fullcard">Show full screen</button>`)}
+      ${T.infoSections.map((s) => card(esc(s.title), `<div class="small">${s.html}</div>`)).join("")}
+      ${card("🗣️ Useful phrases", T.phrases.map((p) => `<div class="phrase"><div class="jp">${p.jp}</div><div class="ro">${esc(p.ro)}</div><div class="small">${esc(p.en)}</div></div>`).join(""))}
+      ${Object.entries(groups).map(([g, items]) => card(`✅ ${esc(g)} <span class="muted small">${items.filter((c) => S.checks[c.id]).length}/${items.length}</span>`, `<div class="checklist">${items.map((c) => `<label><input type="checkbox" data-act="check" data-id="${c.id}" ${S.checks[c.id] ? "checked" : ""}/><span>${c.text}</span></label>`).join("")}</div>`)).join("")}
 
       <div class="section-title">Sync between phones</div>
       ${syncCard()}
@@ -770,7 +827,13 @@
       const act = el.dataset.act;
       const evt = el.tagName === "INPUT" ? "change" : "click";
       el.addEventListener(evt, (e) => {
-        if (el.tagName !== "INPUT") e.preventDefault();
+        if (act === "toggle") {
+          const hit = e.target.closest("a, button, input, label");
+          if (hit && el.contains(hit)) return;
+        } else if (el.tagName !== "INPUT") {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         handle(act, el, e);
       });
     });
@@ -793,6 +856,24 @@
     const id = el.dataset.id;
     switch (act) {
       case "done": S.done[id] = !S.done[id]; touch("done." + id); render(); break;
+      case "toggle": if (ui.open.has(id)) ui.open.delete(id); else ui.open.add(id); render(); break;
+      case "swap": {
+        const d = editableDays().find((x) => x.id === el.dataset.day);
+        const it = d.items[Number(el.dataset.idx)];
+        const ai = Number(el.dataset.alt);
+        const a = it.alt[ai];
+        const ap = place(a.place);
+        const outgoing = { title: it.title, place: it.place, why: it.altWhy || "Original plan", notes: it.notes, cost: it.cost, yen: it.yen, kind: it.kind };
+        it.altWhy = a.why === "Original plan" ? undefined : a.why;
+        it.title = a.title || (ap ? ap.name : it.title);
+        it.place = a.place || "";
+        it.notes = a.notes != null ? a.notes : a.why || "";
+        it.cost = a.cost; it.yen = a.yen;
+        it.kind = a.kind || (ap ? (isFood(ap) ? "food" : isTreat(ap) ? "coffee" : "sight") : it.kind);
+        it.alt[ai] = outgoing;
+        touch("days"); render(); toast("Swapped. Tap ⇄ Swap again to undo.");
+        break;
+      }
       case "pickday": ui.planDay = el.dataset.day; ui.tab = "plan"; render(); window.scrollTo(0, 0); break;
       case "up": case "down": {
         const d = editableDays().find((x) => x.id === el.dataset.day);
