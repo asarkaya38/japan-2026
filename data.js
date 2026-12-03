@@ -1,7 +1,7 @@
 // Trip data. Edit freely: the app reads everything from here.
 // halal: certified | muslim (Muslim-owned / fully halal) | friendly (halal menu, mixed kitchen) | verify | no
 // booking: required | recommended | (omit)
-// savedBy: "me" | "wife" | "suggested"
+// savedBy: "me" (Ahmet Şemi) | "wife" (Xiwen) | "suggested"
 (function () {
   const P = (id, name, city, cat, o = {}) => Object.assign({ id, name, city, cat }, o);
 
@@ -36,12 +36,12 @@
     P("k-murin", "Murin-an Garden", "kyoto", "garden", { area: "Nanzen-ji", addr: "31 Nanzenji Kusakawacho, Sakyo Ward", lat: 35.01163, lng: 135.78695, savedBy: ["wife"], hours: "~9:00–17:00 (shorter in winter)", price: "~¥600 (+ matcha set option)", notes: "Meiji-era strolling garden. Sit on the tatami veranda with matcha and a sweet. 5 min from Nanzen-ji." }),
     P("k-kinkaku", "Kinkaku-ji (Golden Pavilion)", "kyoto", "sight", { area: "Kita (northwest)", addr: "1 Kinkakujicho, Kita Ward", lat: 35.03937, lng: 135.72924, savedBy: ["wife"], mustSee: true, hours: "9:00–17:00", price: "¥500", notes: "Go at opening (9:00) to beat tour buses. ~45 min visit. Bus 205/101 or taxi from central Kyoto (~20–25 min)." }),
     P("k-ippodo", "Ippodo Tea Kyoto Main Store", "kyoto", "sweets", { area: "Teramachi · Nijō", addr: "52 Tokiwagicho, Nakagyo Ward", lat: 35.01446, lng: 135.76742, savedBy: ["wife"], hours: "~10:00–17:00", notes: "300-year-old tea shop. The Kaboku tearoom serves matcha with a wagashi; queue tickets go fast, so arrive near opening. Best place to buy matcha to take home." }),
-    P("k-here", "here Kyoto", "kyoto", "coffee", { area: "Karasuma · Anenokōji", addr: "524 Anenishinotoincho, Nakagyo Ward", lat: 35.00922, lng: 135.75522, savedBy: ["wife"], notes: "Café saved by your wife, 10 min walk north of the hotel. Ask about ingredients for baked goods (butter/gelatin/alcohol)." }),
+    P("k-here", "here Kyoto", "kyoto", "coffee", { area: "Karasuma · Anenokōji", addr: "524 Anenishinotoincho, Nakagyo Ward", lat: 35.00922, lng: 135.75522, savedBy: ["wife"], notes: "Café saved by Xiwen, 10 min walk north of the hotel. Ask about ingredients for baked goods (butter/gelatin/alcohol)." }),
     P("k-agete", "agete · Daimaru Kyoto", "kyoto", "shop", { area: "Shijō Karasuma", addr: "Daimaru Kyoto 1F, 79 Tachiuri Nishimachi, Shimogyo Ward", lat: 35.00406, lng: 135.76189, savedBy: ["wife"], notes: "Jewelry brand (also at Daimaru Tokyo). Daimaru Kyoto also has HARBS on 3F and a food hall in the basement." }),
     P("k-apfr", "APFR Kyoto (Apothecary Fragrance)", "kyoto", "shop", { area: "Nijō · Gokomachi", addr: "439-1 Yamamotocho, Nakagyo Ward", lat: 35.01358, lng: 135.76660, savedBy: ["wife"], notes: "Fragrance / incense shop, 2 min from Ippodo." }),
     P("k-kurasu", "Kurasu Kyoto Stand", "kyoto", "coffee", { area: "Kyoto Station", addr: "552 Higashiaburanokojicho, Shimogyo Ward", lat: 34.98638, lng: 135.75385, savedBy: ["wife"], notes: "Specialty coffee 3 min from Kyoto Station (west side). Good stop when passing through the station." }),
-    P("k-gokago", "GOKAGO", "kyoto", "coffee", { area: "Kiyomizu", addr: "2-258 Kiyomizu, Higashiyama Ward", lat: 34.99565, lng: 135.78185, savedBy: ["wife"], notes: "Café on the slope below Kiyomizu-dera, saved by your wife. Good break between Kiyomizu-dera and Sannenzaka." }),
-    P("k-muge", "Salon de Muge", "kyoto", "sweets", { area: "Higashiyama · Kōdai-ji", addr: "524 Washiocho, Higashiyama Ward", lat: 35.00182, lng: 135.78156, savedBy: ["wife"], notes: "Tea salon near Kōdai-ji / Nene-no-michi, saved by your wife. Fits between Ninenzaka and Yasaka Shrine." }),
+    P("k-gokago", "GOKAGO", "kyoto", "coffee", { area: "Kiyomizu", addr: "2-258 Kiyomizu, Higashiyama Ward", lat: 34.99565, lng: 135.78185, savedBy: ["wife"], notes: "Café on the slope below Kiyomizu-dera, saved by Xiwen. Good break between Kiyomizu-dera and Sannenzaka." }),
+    P("k-muge", "Salon de Muge", "kyoto", "sweets", { area: "Higashiyama · Kōdai-ji", addr: "524 Washiocho, Higashiyama Ward", lat: 35.00182, lng: 135.78156, savedBy: ["wife"], notes: "Tea salon near Kōdai-ji / Nene-no-michi, saved by Xiwen. Fits between Ninenzaka and Yasaka Shrine." }),
     P("k-nishiki", "Nishiki Market", "kyoto", "area", { area: "Central", addr: "Nishikikoji, Nakagyo Ward", lat: 35.00503, lng: 135.76472, savedBy: ["wife"], mustSee: true, hours: "Most stalls ~10:00–17:00 (many closed Wed/Sun)", notes: "Kyoto's 'kitchen'. Lots of pork, dashi, sake and mirin: stick to fresh fruit, tamagoyaki (ask about dashi), soy milk donuts, matcha sweets, pickles. Go before 15:00." }),
     P("k-smart", "Smart Coffee", "kyoto", "coffee", { area: "Teramachi", addr: "537 Tenshojimaecho, Nakagyo Ward", lat: 35.00945, lng: 135.76710, savedBy: ["wife"], hours: "~8:00–19:00 (lunch room upstairs)", notes: "Classic 1932 kissaten famous for hotcakes and French toast. Expect a queue; go early morning." }),
     P("k-harbs", "HARBS · Daimaru Kyoto", "kyoto", "sweets", { area: "Shijō Karasuma", addr: "Daimaru Kyoto 3F", lat: 35.00439, lng: 135.76137, savedBy: ["wife"], notes: "Famous fruit mille-crêpe cakes. Some cakes may contain gelatin or liqueur: ask (\"Gelatin / alcohol wa haitte imasu ka?\")." }),
@@ -109,7 +109,7 @@
     // ---------- TOKYO: saved ----------
     P("t-swamp", "coffee swamp", "tokyo", "coffee", { area: "Nishi-Shinjuku", addr: "7-21-12 Nishishinjuku, Shinjuku City", lat: 35.69493, lng: 139.69507, savedBy: ["wife"], notes: "Small coffee stand near Shinjuku Station west side." }),
     P("t-agete", "agete · Daimaru Tokyo", "tokyo", "shop", { area: "Tokyo Station", addr: "Daimaru Tokyo 3F, 1-8-1 Marunouchi", lat: 35.68171, lng: 139.76910, savedBy: ["wife"], notes: "Jewelry, inside Tokyo Station's Daimaru. Easy on Dec 17 arrival or Dec 20 departure." }),
-    P("t-neel", "neel", "tokyo", "coffee", { area: "Nakameguro · Aobadai", addr: "1-25-9 Aobadai, Meguro City", lat: 35.64740, lng: 139.69548, savedBy: ["wife"], notes: "Café near Nakameguro, saved by your wife. Pair with a Meguro River walk and Ebisu." }),
+    P("t-neel", "neel", "tokyo", "coffee", { area: "Nakameguro · Aobadai", addr: "1-25-9 Aobadai, Meguro City", lat: 35.64740, lng: 139.69548, savedBy: ["wife"], notes: "Café near Nakameguro, saved by Xiwen. Pair with a Meguro River walk and Ebisu." }),
     P("t-cityview", "Tokyo City View · Roppongi Hills", "tokyo", "view", { area: "Roppongi", addr: "Mori Tower 52F, 6-10-1 Roppongi", lat: 35.66007, lng: 139.72929, savedBy: ["wife"], price: "~¥2,000–2,500", notes: "Indoor observatory with Tokyo Tower right in front. Best at night. Keyakizaka street below has the famous blue-white illumination (Nov 5–Dec 25, 17:00–22:00)." }),
     P("t-yoyogi", "Yoyogi Park", "tokyo", "garden", { area: "Harajuku", addr: "2-1 Yoyogikamizonocho, Shibuya", lat: 35.67006, lng: 139.69497, savedBy: ["wife"], notes: "Big park next to Meiji Jingū. 15 min walk to Tokyo Camii." }),
     P("t-salam", "SALAM Omiyage Asakusa (halal souvenirs)", "tokyo", "shop", { area: "Asakusa", addr: "Hosaka Bldg 2F, 1-39-7 Asakusa, Taito City", lat: 35.71271, lng: 139.79439, savedBy: ["wife"], notes: "Halal-certified Japanese snacks and souvenirs (KitKat, mochi, senbei). Great for gifts." }),
@@ -117,7 +117,7 @@
     P("t-cloud", "Cloud Club Matcha", "tokyo", "sweets", { area: "Ginza", addr: "3-14-6 Ginza, Chuo City", lat: 35.67031, lng: 139.76982, savedBy: ["wife"], notes: "Matcha café in Ginza." }),
     P("t-mameya", "Koffee Mameya", "tokyo", "coffee", { area: "Omotesandō", addr: "4-15-3 Jingumae, Shibuya", lat: 35.66837, lng: 139.71089, savedBy: ["wife"], notes: "Legendary beans-only coffee shop (takeaway). Their seated sibling Koffee Mameya Kakeru in Kiyosumi needs booking." }),
     P("t-kiwamiya", "Hamburg Kiwamiya · Tokyo Station", "tokyo", "food", { area: "Tokyo Station (Gransta Yaesu)", addr: "Gransta Yaesu North 1F", lat: 35.68242, lng: 139.76828, savedBy: ["wife"], halal: "friendly", hours: "Outside the ticket gates · no reservations", notes: "Famous grill-it-yourself hamburg. They offer a 100% HALAL wagyu hamburg (patty certified by Fukuoka Masjid, one halal order per person). The branch itself isn't certified, the kitchen is probably shared and alcohol is served. No pork on the menu.", halalNote: "Order the halal hamburg specifically (ハラールハンバーグ)." }),
-    P("t-95yooya", "95YOOYA", "tokyo", "food", { area: "Ebisu", addr: "Ebisu East Square 1F, 4-22-7 Ebisu", lat: 35.64505, lng: 139.71477, savedBy: ["wife"], halal: "verify", notes: "Saved by your wife in Ebisu. Halal status unknown: check before eating." }),
+    P("t-95yooya", "95YOOYA", "tokyo", "food", { area: "Ebisu", addr: "Ebisu East Square 1F, 4-22-7 Ebisu", lat: 35.64505, lng: 139.71477, savedBy: ["wife"], halal: "verify", notes: "Saved by Xiwen in Ebisu. Halal status unknown: check before eating." }),
 
     // ---------- TOKYO: halal food ----------
     P("t-ayam", "Ayam-ya Halal Ramen Tokyo", "tokyo", "ramen", { area: "Okachimachi · Motoasakusa", addr: "3-10-3 Motoasakusa, Taito City", lat: 35.70710, lng: 139.78626, savedBy: ["wife"], halal: "certified", price: "~¥1,200–1,800", notes: "Halal chicken ramen, sister shop of the Kyoto one. Between Ueno and Asakusa, 10 min by train from the hotel." }),
@@ -181,7 +181,7 @@
     P("kb-naaninn", "Naan Inn (Pakistani/Indian)", "kobe", "food", { area: "Near the mosque", addr: "Taniguchi Bldg 1F, 3-1-2 Yamamoto-dori", lat: 34.6967, lng: 135.1884, savedBy: ["suggested"], halal: "certified", price: "~¥1,000–2,000", notes: "Certified, Muslim-owned, no alcohol. Hours vary by source: call 078-242-8771." }),
     // Tokyo (near the hotel / Asakusa / Ueno)
     P("t-shoutaian", "Nikunotakumi SHOUTAIAN Kanda (A5 wagyu yakiniku)", "tokyo", "wagyu", { area: "Kanda (4 min from hotel)", addr: "GEMS Shin-Nihombashi 8F, 1-9-19 Kajicho, Chiyoda", lat: 35.690, lng: 139.772, savedBy: ["suggested"], halal: "certified", booking: "required", price: "~¥5,000–15,000", hours: "11:30–14:00, 17:00–23:00", bookUrl: "https://shoutaian.co.jp/", notes: "Certified by NAHA (Nippon Asia Halal Association). A5 wagyu 4 min from your hotel: perfect last-night dinner on Dec 19." }),
-    P("t-hangry", "Hangry Joe's Tokyo (Kanda)", "tokyo", "food", { area: "Kanda (3 min from hotel)", addr: "1F, 2-3-12 Kanda-Sudacho, Chiyoda", lat: 35.695, lng: 139.771, savedBy: ["wife"], halal: "certified", price: "~¥1,500–3,000", hours: "11:00–23:00 (Sun to 21:00)", notes: "Halal Korean fried chicken & hot-chicken burgers. Your wife's pin pointed at the Nagoya branch, but this Tokyo one is 3 min from your hotel. All food certified by the Japan Halal Foundation; alcohol is served." }),
+    P("t-hangry", "Hangry Joe's Tokyo (Kanda)", "tokyo", "food", { area: "Kanda (3 min from hotel)", addr: "1F, 2-3-12 Kanda-Sudacho, Chiyoda", lat: 35.695, lng: 139.771, savedBy: ["wife"], halal: "certified", price: "~¥1,500–3,000", hours: "11:00–23:00 (Sun to 21:00)", notes: "Halal Korean fried chicken & hot-chicken burgers. Xiwen's pin pointed at the Nagoya branch, but this Tokyo one is 3 min from your hotel. All food certified by the Japan Halal Foundation; alcohol is served." }),
     P("t-almina", "AL MINA (Palestinian)", "tokyo", "food", { area: "Kanda-Tachō", lat: 35.6935, lng: 139.7705, approx: true, savedBy: ["suggested"], halal: "muslim", price: "~¥2,000–5,000", hours: "Dinner only · closed Sun", notes: "Muslim-owned and certified, 3–4 min from Kanda." }),
     P("t-panga-ueno", "Halal Wagyu Yakiniku PANGA Ueno", "tokyo", "wagyu", { area: "Ueno · Shin-Okachimachi", addr: "3-27-9 Taito, Taito City", lat: 35.7075, lng: 139.7815, approx: true, savedBy: ["suggested"], halal: "certified", booking: "recommended", price: "~¥5,000–9,000", hours: "Dinner 17:00–23:00 · lunch Mon–Sat", notes: "Tokyo branch of the Osaka PANGA you saved. Ask about drinks." }),
     P("t-gyumon-asakusa", "GYUMON Asakusa Kaminarimon", "tokyo", "ramen", { area: "Asakusa", addr: "1-18-11 Asakusa", lat: 35.7112, lng: 139.7955, approx: true, savedBy: ["suggested"], halal: "muslim", price: "~¥2,000–4,500", hours: "12:00–22:00", notes: "Halal wagyu ramen/gyukatsu by Kaminarimon. No booking." }),
@@ -252,7 +252,7 @@
     {
       id: "d11", date: "2026-12-11", city: "kyoto", chips: ["kyoto"], base: "kyoto", hotel: "h-kyoto",
       title: "Golden Pavilion, Nijō Castle, Jumu'ah, Imperial Park, Nishiki",
-      summary: "Friday: the Kyoto Mosque is next to the Imperial Park, so this is your central/north Kyoto day, ending with your wife's tea shops, Nishiki Market and Daimaru.",
+      summary: "Friday: the Kyoto Mosque is next to the Imperial Park, so this is your central/north Kyoto day, ending with Xiwen's tea shops, Nishiki Market and Daimaru.",
       items: [
         I("08:15", "Coffee at Goodman Roaster (5 min walk), then taxi to Kinkaku-ji (~25 min)", { kind: "coffee", place: "k-goodman" }),
         I("09:00", "Kinkaku-ji (Golden Pavilion) at opening", { kind: "sight", place: "k-kinkaku" }),
@@ -271,7 +271,7 @@
         { meal: "Lunch (book)", places: ["k-sudaku"] },
         { meal: "Dinner", places: ["k-shinjukutei", "k-ayam", "k-honolu"] },
       ],
-      alts: [{ title: "Also nearby", items: ["<i>here Kyoto</i> café and Smart Coffee (Teramachi), both from your wife's list, fit between Ippodo and Nishiki."] }],
+      alts: [{ title: "Also nearby", items: ["<i>here Kyoto</i> café and Smart Coffee (Teramachi), both from Xiwen's list, fit between Ippodo and Nishiki."] }],
     },
     {
       id: "d12", date: "2026-12-12", city: "kyoto", chips: ["kyoto", "uji"], base: "kyoto", hotel: "h-kyoto",
@@ -308,7 +308,7 @@
         I("09:45", "Walk the Philosopher's Path south (~40 min)", { kind: "walk", place: "k-philo" }),
         I("10:45", "Nanzen-ji & the brick aqueduct", { kind: "sight", place: "k-nanzen" }),
         I("11:30", "Murin-an Garden: matcha on the veranda", { kind: "sight", place: "k-murin" }),
-        I("12:30", "Lunch: Halal Ramen Honolu Premier Gion (Kawaramachi)", { kind: "food", place: "k-honolu", notes: "Taxi ~10 min. Kyoto Museum of Photography (wife's list) is on the way, near Sanjō." }),
+        I("12:30", "Lunch: Halal Ramen Honolu Premier Gion (Kawaramachi)", { kind: "food", place: "k-honolu", notes: "Taxi ~10 min. Kyoto Museum of Photography (Xiwen's list) is on the way, near Sanjō." }),
         I("14:00", "Kiyomizu-dera", { kind: "sight", place: "k-kiyomizu", notes: "Taxi to Gojō-zaka, then walk up." }),
         I("15:00", "GOKAGO café, then down Sannenzaka & Ninenzaka", { kind: "coffee", place: "k-gokago" }),
         I("15:45", "Salon de Muge tea break / Nene-no-michi", { kind: "coffee", place: "k-muge", optional: true }),
@@ -437,12 +437,12 @@
         { meal: "Lunch", places: ["t-wagyustall"] },
         { meal: "Dinner (book)", places: ["t-gyumon", "t-honolu-ebisu"] },
       ],
-      alts: [{ title: "Also in this area (your wife's list)", items: ["THE SLICE wagyu shabu-shabu (Aoyama): Muslim-friendly, not certified.", "Halal Ramen Honolu & 95YOOYA in Ebisu, neel near Nakameguro: easy add-ons on Saturday."] }],
+      alts: [{ title: "Also in this area (Xiwen's list)", items: ["THE SLICE wagyu shabu-shabu (Aoyama): Muslim-friendly, not certified.", "Halal Ramen Honolu & 95YOOYA in Ebisu, neel near Nakameguro: easy add-ons on Saturday."] }],
     },
     {
       id: "d19", date: "2026-12-19", city: "tokyo", chips: ["tokyo"], base: "tokyo", hotel: "h-tokyo",
       title: "Imperial gardens, Ginza matcha, teamLab or Ebisu, Roppongi lights",
-      summary: "Last full day. Gardens near the hotel, Tokyo Station halal hamburg (your wife saved Kiwamiya), Ginza on its car-free Saturday, an afternoon pick, Roppongi lights and an A5 wagyu farewell dinner by the hotel.",
+      summary: "Last full day. Gardens near the hotel, Tokyo Station halal hamburg (Xiwen saved Kiwamiya), Ginza on its car-free Saturday, an afternoon pick, Roppongi lights and an A5 wagyu farewell dinner by the hotel.",
       items: [
         I("09:00", "Imperial Palace East Gardens (15 min walk)", { kind: "sight", place: "t-eastgarden" }),
         I("10:30", "Marunouchi & Tokyo Station's red-brick facade", { kind: "walk", place: "t-marunouchi" }),
@@ -457,7 +457,7 @@
         { meal: "Lunch", places: ["t-kiwamiya", "t-honolu-ebisu"] },
         { meal: "Dinner (book)", places: ["t-shoutaian", "t-shinjukutei", "t-panga-ueno"] },
       ],
-      alts: [{ title: "Other ways to spend today", items: ["<b>Akihabara + Ueno museums</b>: close to the hotel and good on a rainy day.", "<b>Shinjuku</b>: Shinjuku Gyoen, coffee swamp, Café Aaliya French toast, Shinjuku-tei / Honolu halal ramen.", "<b>Mt Fuji day trip</b> to Kawaguchiko (your wife saved Idaten tempura there): ~2 h each way by bus, only on a clear day."] }],
+      alts: [{ title: "Other ways to spend today", items: ["<b>Akihabara + Ueno museums</b>: close to the hotel and good on a rainy day.", "<b>Shinjuku</b>: Shinjuku Gyoen, coffee swamp, Café Aaliya French toast, Shinjuku-tei / Honolu halal ramen.", "<b>Mt Fuji day trip</b> to Kawaguchiko (Xiwen saved Idaten tempura there): ~2 h each way by bus, only on a clear day."] }],
     },
     {
       id: "d20", date: "2026-12-20", city: "tokyo", chips: ["tokyo", "travel"], base: "tokyo", hotel: "h-tokyo", prayerCity: "tokyo",
@@ -772,5 +772,7 @@
   // Firebase Realtime Database URL for live sync between phones (set once; see Info → Sync).
   const syncDb = "https://japan-2026-362ac-default-rtdb.firebaseio.com";
 
-  window.TRIP = { syncDb, version: "2026-12-02d", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
+  const people = { me: "Ahmet Şemi", wife: "Xiwen" };
+
+  window.TRIP = { people, syncDb, version: "2026-12-02e", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
 })();

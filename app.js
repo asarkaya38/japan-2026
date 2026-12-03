@@ -2,6 +2,8 @@
   "use strict";
 
   const T = window.TRIP;
+  const PEOPLE = T.people || { me: "Me", wife: "Partner" };
+  const other = () => (S.who === "wife" ? PEOPLE.me : S.who === "me" ? PEOPLE.wife : "your partner");
   const STORE_KEY = "jp26-state";
   const $ = (sel, el = document) => el.querySelector(sel);
   const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
@@ -20,9 +22,11 @@
     updatedAt: null,
     dirty: [],
     syncedAt: null,
+    expenses: {},
+    fx: 150,
   });
   let S = loadState();
-  let ui = { tab: "today", planDay: null, foodCity: "all", foodType: "all", placesCity: "all", placesType: "all", query: "", nearMe: false, mapCity: "all", open: new Set() };
+  let ui = { tab: "today", planDay: null, foodCity: "all", foodType: "all", placesCity: "all", placesType: "all", query: "", nearMe: false, mapCity: "all", open: new Set(), explore: "food" };
   let myPos = null;
   let map = null;
 
@@ -50,7 +54,7 @@
 
   // ---------- Live sync (Firebase Realtime Database REST API) ----------
   const SYNC_KEY = "jp26-sync";
-  const SYNC_FIELDS = ["days", "addedPlaces", "meta", "done", "checks", "bookings"];
+  const SYNC_FIELDS = ["days", "addedPlaces", "meta", "done", "checks", "bookings", "expenses"];
   const Sync = (() => {
     let cfg = null;
     try { cfg = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch (e) { cfg = null; }
@@ -243,7 +247,7 @@
     if (p.halal && HALAL[p.halal]) out.push(`<span class="chip ${HALAL[p.halal][1]}">${HALAL[p.halal][0]}</span>`);
     if (p.booking === "required") out.push(`<span class="chip book">Book ahead</span>`);
     else if (p.booking === "recommended") out.push(`<span class="chip book">Booking advised</span>`);
-    (p.savedBy || []).forEach((w) => out.push(`<span class="chip ${w}">${w === "me" ? "★ Your pick" : w === "wife" ? "♥ Wife's pick" : "Suggested"}</span>`));
+    (p.savedBy || []).forEach((w) => out.push(`<span class="chip ${w}">${w === "me" ? "★ " + esc(PEOPLE.me) : w === "wife" ? "♥ " + esc(PEOPLE.wife) : "Suggested"}</span>`));
     if (p.mustSee) out.push(`<span class="chip fav">Must-see</span>`);
     if (meta(p.id).fav) out.push(`<span class="chip fav">⭐ Favorite</span>`);
     if (meta(p.id).visited) out.push(`<span class="chip booked">✓ Been there</span>`);
@@ -276,11 +280,12 @@
   function render() {
     $$("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === ui.tab));
     const v = $("#view");
-    if (map && ui.tab !== "map") { map.remove(); map = null; }
-    const fn = { today: renderToday, plan: renderPlan, food: () => renderList("food"), places: () => renderList("places"), map: renderMap, info: renderInfo }[ui.tab];
+    const showMap = ui.tab === "explore" && ui.explore === "map";
+    if (map) { map.remove(); map = null; }
+    const fn = { today: renderToday, plan: renderPlan, explore: renderExplore, money: renderMoney, info: renderInfo }[ui.tab] || renderToday;
     v.innerHTML = fn();
     bindView(v);
-    if (ui.tab === "map") mountMap();
+    if (showMap) mountMap();
   }
 
   function prayerBlock(date, cityKey) {
@@ -324,10 +329,13 @@
     const open = ui.open.has(it.id);
     const icon = KIND_ICON[it.kind] || (p ? catIcon(p.cat) : "•");
     const alts = it.alt || [];
-    const hasMore = it.notes || p || alts.length || it.cost || editable;
+    const hasMore = true;
+    const spentList = spentForItem(it.id);
+    const spent = sumYen(spentList);
     const tags = [];
     if (p && p.halal && isFood(p)) tags.push(`<span class="chip ${HALAL[p.halal][1]}">${HALAL_SHORT[p.halal]}</span>`);
-    if (it.yen != null) tags.push(`<span class="chip cost">${it.yen ? "≈" + yen(it.yen) : "Free"}</span>`);
+    if (spentList.length) tags.push(`<span class="chip spent">✓ ${yen(spent)}</span>`);
+    else if (it.yen != null) tags.push(`<span class="chip cost">${it.yen ? "≈" + yen(it.yen) : "Free"}</span>`);
     if (alts.length) tags.push(`<span class="chip alt-count">⇄ ${alts.length}</span>`);
     let body = "";
     if (open) {
@@ -338,9 +346,11 @@
         links.push(`<button class="btn small" data-act="place" data-id="${p.id}">Info</button>`);
       }
       if (it.link) links.push(`<a class="btn small" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.linkLabel || "Link")}</a>`);
+      links.push(`<button class="btn small" data-act="addexp" data-item="${it.id}">💴 Log expense</button>`);
       body = `<div class="tl-body">
         ${it.notes ? `<div class="tl-notes">${esc(it.notes)}</div>` : ""}
         ${it.cost ? `<div class="tl-notes">💴 ${esc(it.cost)} <span class="muted">(est. for two)</span></div>` : ""}
+        ${spentList.length ? `<div class="tl-notes">✅ Spent ${yen(spent)}: ${spentList.map((e) => `<a href="#" data-act="editexp" data-id="${e.id}">${yen(e.yen)}${e.note ? " " + esc(e.note) : ""}</a>`).join(", ")}</div>` : ""}
         ${links.length ? `<div class="row wrap" style="margin-top:8px">${links.join("")}</div>` : ""}
         ${alts.length ? `<div class="alt-box"><h4>Alternatives</h4>${alts.map((a, ai) => altHtml(day, idx, a, ai, editable)).join("")}</div>` : ""}
         ${editable ? `<div class="edit-tools">
@@ -393,7 +403,8 @@
         </div>
       </div>
       ${day.summary ? `<div class="day-summary" style="margin-top:8px">${esc(day.summary)}</div>` : ""}
-      ${dayTotal(day) ? `<div class="tiny muted" style="margin-top:4px">💴 ≈ ${yen(dayTotal(day))} for two today (estimate, excl. hotel & optional stops)</div>` : ""}
+      ${(() => { const sp = sumYen(expenseList().filter((e) => e.date === day.date)); const pl = dayTotal(day);
+        return pl || sp ? `<div class="tiny muted" style="margin-top:4px">💴 ${pl ? `≈ ${yen(pl)} planned for two` : ""}${sp ? `${pl ? " · " : ""}<b style="color:var(--ok)">${yen(sp)} spent</b>` : ""}</div>` : ""; })()}
       ${(day.alerts || []).length ? fold(`⚠️ ${day.alerts.length === 1 ? "1 heads-up" : day.alerts.length + " heads-ups"} for this day`, day.alerts.map((a) => `<div class="callout ${a.type || "warn"}">${a.html}</div>`).join(""), { cls: "alerts" }) : ""}
       <ul class="timeline">${(day.items || []).map((it, i) => itemHtml(day, it, i, editable)).join("")}</ul>
       ${editable ? `<div class="row wrap" style="margin-top:4px"><button class="btn small" data-act="add" data-day="${day.id}">＋ Add stop</button><button class="btn small ghost" data-act="copyday" data-day="${day.id}">Copy as text</button></div>` : ""}
@@ -472,8 +483,8 @@
     const typeKey = isFoodTab ? "foodType" : "placesType";
     const cities = [["all", "All"], ["kyoto", "Kyoto"], ["uji", "Uji"], ["nara", "Nara"], ["osaka", "Osaka"], ["kobe", "Kobe"], ["tokyo", "Tokyo"], ["narita", "Narita"], ["other", "Off-route"]];
     const types = isFoodTab
-      ? [["all", "All"], ["halal", "Halal only"], ["book", "Needs booking"], ["wagyu", "🥩 Wagyu"], ["ramen", "🍜 Ramen"], ["sushi", "🍣 Sushi"], ["food", "🍽️ Other"], ["treat", "☕🍵 Coffee & matcha"], ["mine", "★ Mine"], ["wife", "♥ Wife's"], ["fav", "⭐ Favs"]]
-      : [["all", "All"], ["must", "Must-see"], ["sight", "⛩️ Sights"], ["garden", "🌿 Gardens"], ["view", "🌆 Views"], ["museum", "🖼️ Museums"], ["area", "🚶 Areas"], ["shop", "🛍️ Shops"], ["mosque", "🕌 Mosques"], ["wife", "♥ Wife's"], ["fav", "⭐ Favs"]];
+      ? [["all", "All"], ["halal", "Halal only"], ["book", "Needs booking"], ["wagyu", "🥩 Wagyu"], ["ramen", "🍜 Ramen"], ["sushi", "🍣 Sushi"], ["food", "🍽️ Other"], ["treat", "☕🍵 Coffee & matcha"], ["mine", "★ " + PEOPLE.me], ["wife", "♥ " + PEOPLE.wife], ["fav", "⭐ Favs"]]
+      : [["all", "All"], ["must", "Must-see"], ["sight", "⛩️ Sights"], ["garden", "🌿 Gardens"], ["view", "🌆 Views"], ["museum", "🖼️ Museums"], ["area", "🚶 Areas"], ["shop", "🛍️ Shops"], ["mosque", "🕌 Mosques"], ["mine", "★ " + PEOPLE.me], ["wife", "♥ " + PEOPLE.wife], ["fav", "⭐ Favs"]];
     const q = ui.query.trim().toLowerCase();
     let list = allPlaces().filter((p) => (isFoodTab ? isFood(p) || isTreat(p) : !isFood(p) && !isTreat(p) && p.cat !== "hotel" && p.cat !== "transport"));
     if (ui[cityKey] !== "all") list = list.filter((p) => p.city === ui[cityKey]);
@@ -497,8 +508,7 @@
       const rank = (p) => (meta(p.id).fav ? 0 : 1) + (p.mustSee ? 0 : 0.5) + ((p.savedBy || []).length ? 0 : 0.3);
       list.sort((a, b) => order.indexOf(a.city) - order.indexOf(b.city) || rank(a) - rank(b) || a.name.localeCompare(b.name));
     }
-    return `<h2>${isFoodTab ? "Food, coffee & matcha" : "Sights & places"}</h2>
-      ${isFoodTab ? `<div class="callout info small">Green = halal certified or Muslim-owned. Light green = halal menu at a mixed restaurant. Yellow = check before you order (not certified; ask about pork, lard, mirin and sake).</div>` : ""}
+    return `${isFoodTab ? `<div class="callout info small">Green = halal certified or Muslim-owned. Light green = halal menu at a mixed restaurant. Yellow = check before you order (not certified; ask about pork, lard, mirin and sake).</div>` : ""}
       <input class="search" id="search" placeholder="Search name, area, notes…" value="${esc(ui.query)}" />
       <div class="filters">${cities.map(([k, l]) => `<button class="filter ${ui[cityKey] === k ? "on" : ""}" data-act="filter" data-key="${cityKey}" data-val="${k}">${l}</button>`).join("")}</div>
       <div class="filters">${types.map(([k, l]) => `<button class="filter ${ui[typeKey] === k ? "on" : ""}" data-act="filter" data-key="${typeKey}" data-val="${k}">${l}</button>`).join("")}</div>
@@ -571,9 +581,7 @@
         return card(`📋 Bookings & reservations${todoCount ? ` <span class="chip book">${todoCount} to do</span>` : ""}`,
           pending.map(bookingRow).join("") + (settled.length ? fold(`✓ Already booked (${settled.length})`, settled.map(bookingRow).join("")) : ""), { open: todoCount > 0 });
       })()}
-      ${card(`💴 Budget estimate · ≈ ${yen(grand)} for two`, `<div class="small muted">Activities, transport and meals listed in the plan (excluding hotels, flights, shopping and optional stops).</div>
-        ${totals.map(([d, t]) => `<div class="row between small" style="padding:4px 0;border-top:1px dashed var(--line)"><a href="#" data-act="pickday" data-day="${d.id}" class="grow">${fmtDate(d.date)} · ${esc(cityName(d.base || d.city))}</a><b>${yen(t)}</b></div>`).join("")}
-        <div class="row between" style="padding-top:6px;border-top:2px solid var(--line)"><b>Total</b><b>${yen(grand)} <span class="muted small">(~$${Math.round(grand / 150).toLocaleString()} at ¥150/$)</span></b></div>`)}
+      ${card("💴 Budget & expenses", `<div class="small">Planned ≈ ${yen(grand)} for two (activities, transport, meals). Track real spending in the Money tab.</div><button class="btn small" style="margin-top:8px" data-tab-go="money">Open Money →</button>`)}
       ${card("🕌 Prayer times today", `${prayerBlock(japanToday() >= "2026-12-10" ? japanToday() : "2026-12-10", cityToday)}
         <label class="row small" style="margin-top:8px"><input type="checkbox" data-act="hanafi" ${S.asrHanafi ? "checked" : ""}/> Use Hanafi Asr</label>`)}
       ${card("🥢 Halal card (show to staff)", `<div class="big-jp">${T.halalCard.jp}</div><div class="small muted" style="margin-top:8px">${esc(T.halalCard.en)}</div>
@@ -598,6 +606,139 @@
       </div>`;
   }
 
+  function renderExplore() {
+    const seg = [["food", "🍜 Food"], ["places", "🏯 Places"], ["map", "🗺️ Map"]];
+    return `<div class="segmented">${seg.map(([k, l]) => `<button class="${ui.explore === k ? "on" : ""}" data-act="explore" data-val="${k}">${l}</button>`).join("")}</div>
+      ${ui.explore === "map" ? renderMap() : renderList(ui.explore)}`;
+  }
+
+  // ---------- Expenses ----------
+  const EXP_CATS = {
+    food: ["🍽️", "Food"], coffee: ["☕", "Coffee & sweets"], transport: ["🚆", "Trains & transit"], taxi: ["🚕", "Taxi"],
+    tickets: ["🎟️", "Tickets & sights"], shopping: ["🛍️", "Shopping & gifts"], hotel: ["🏨", "Hotels"], flight: ["✈️", "Flights"], other: ["💳", "Other"],
+  };
+  const KIND_TO_CAT = { food: "food", coffee: "coffee", train: "transport", taxi: "taxi", sight: "tickets", shop: "shopping", hotel: "hotel", flight: "flight", prayer: "other", luggage: "other" };
+  const fx = () => Number(S.fx) || 150;
+  const usd = (n) => `$${Math.round(n / fx()).toLocaleString("en-US")}`;
+  const expenseList = () => Object.values(S.expenses || {}).sort((a, b) => (b.date + (b.time || "") + b.at).localeCompare(a.date + (a.time || "") + a.at));
+  const sumYen = (list) => list.reduce((s, e) => s + (Number(e.yen) || 0), 0);
+  const spentForItem = (id) => expenseList().filter((e) => e.itemId === id);
+  const whoName = (w) => (w === "shared" ? "Shared" : PEOPLE[w] || "—");
+
+  function findItem(id) {
+    for (const d of days()) for (const it of d.items || []) if (it.id === id) return { day: d, it };
+    return null;
+  }
+
+  function expRow(e) {
+    const c = EXP_CATS[e.cat] || EXP_CATS.other;
+    const link = e.itemId && findItem(e.itemId);
+    return `<div class="exp-row" data-act="editexp" data-id="${e.id}">
+      <div class="ico">${c[0]}</div>
+      <div class="grow"><div class="small"><b>${esc(e.note || (link ? link.it.title : c[1]))}</b></div>
+        <div class="tiny muted">${fmtDate(e.date)} · ${esc(c[1])} · ${esc(whoName(e.paidBy))}${link && e.note ? " · " + esc(link.it.title) : ""}</div></div>
+      <div class="amt">${yen(e.yen)}</div>
+    </div>`;
+  }
+
+  function renderMoney() {
+    const list = expenseList();
+    const spent = sumYen(list);
+    const est = days().reduce((s, d) => s + dayTotal(d), 0);
+    const byCat = {};
+    list.forEach((e) => (byCat[e.cat] = (byCat[e.cat] || 0) + Number(e.yen)));
+    const catMax = Math.max(1, ...Object.values(byCat));
+    const byWho = { me: 0, wife: 0, shared: 0 };
+    list.forEach((e) => (byWho[e.paidBy] = (byWho[e.paidBy] || 0) + Number(e.yen)));
+    const card = (title, inner, opts) => fold(title, inner, Object.assign({ cls: "card" }, opts));
+    const tripSpent = sumYen(list.filter((e) => !["hotel", "flight"].includes(e.cat)));
+    return `<h2>Budget & expenses</h2>
+      <div class="card hero">
+        <div class="muted small">Spent so far</div>
+        <div class="big-money">${yen(spent)} <span class="small muted">≈ ${usd(spent)}</span></div>
+        <div class="bar"><span style="width:${est ? Math.min(100, (tripSpent / est) * 100) : 0}%"></span></div>
+        <div class="small muted">${yen(tripSpent)} on activities, food & transport vs. ≈ ${yen(est)} planned (hotels & flights tracked separately).</div>
+        <button class="btn primary block" style="margin-top:10px" data-act="addexp">＋ Add expense</button>
+      </div>
+      ${list.length ? card("📊 By category", Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="small" style="margin-top:6px"><div class="row between"><span>${(EXP_CATS[k] || EXP_CATS.other).join(" ")}</span><b>${yen(v)}</b></div><div class="bar cat" style="margin:4px 0 0"><span style="width:${(v / catMax) * 100}%"></span></div></div>`).join(""), { open: true }) : ""}
+      ${list.length ? card("👥 Who paid", ["me", "wife", "shared"].filter((w) => byWho[w]).map((w) => `<div class="row between small" style="padding:4px 0"><span>${esc(whoName(w))}</span><b>${yen(byWho[w])}</b></div>`).join("")) : ""}
+      ${card("🗓️ By day: planned vs spent", days().map((d) => {
+        const dl = list.filter((e) => e.date === d.date);
+        const plan = dayTotal(d);
+        if (!plan && !dl.length) return "";
+        return `<details class="fold"><summary><span class="grow">${fmtDate(d.date)} · ${esc(cityName(d.base || d.city))}</span><span class="small muted">≈${yen(plan)}</span>&nbsp;<b class="small">${dl.length ? yen(sumYen(dl)) : "—"}</b></summary>
+          <div class="fold-body">${dl.length ? dl.map(expRow).join("") : `<div class="tiny muted">No expenses logged.</div>`}
+          <button class="btn small" style="margin-top:6px" data-act="addexp" data-date="${d.date}">＋ Add for this day</button></div></details>`;
+      }).join(""), { open: true })}
+      ${card(`🧾 All expenses (${list.length})`, list.length ? list.map(expRow).join("") : `<div class="small muted">Nothing logged yet. Tap a stop in the plan and choose “Log expense”, or use ＋💴 at the top.</div>`)}
+      ${card("⚙️ Settings & export", `<label class="form"><span class="small">Exchange rate (yen per US dollar)</span><input type="number" id="fxInput" value="${fx()}" min="50" max="400" step="1" /></label>
+        <div class="row wrap" style="margin-top:8px"><button class="btn small" data-act="setfx">Save rate</button><button class="btn small" data-act="exportcsv">⬇️ Export CSV</button></div>`)}`;
+  }
+
+  function expenseModal({ id, itemId, date } = {}) {
+    const existing = id ? S.expenses[id] : null;
+    const link = itemId ? findItem(itemId) : existing && existing.itemId ? findItem(existing.itemId) : null;
+    const e = existing || {
+      yen: "", cat: link ? KIND_TO_CAT[link.it.kind] || "other" : "food",
+      date: date || (link ? link.day.date : japanToday() >= "2026-12-09" && japanToday() <= "2026-12-20" ? japanToday() : "2026-12-10"),
+      paidBy: S.who || "shared", note: "", itemId: itemId || "",
+    };
+    const est = link && link.it.yen;
+    const dayOpts = (d) => {
+      const day = days().find((x) => x.date === d);
+      return `<option value="">— not linked to a stop —</option>` + (day ? day.items.map((it) => `<option value="${it.id}" ${it.id === (e.itemId || "") ? "selected" : ""}>${esc(it.time || "")} ${esc(it.title)}</option>`).join("") : "");
+    };
+    openModal(`<h3>${existing ? "Edit expense" : "Add expense"}</h3>
+      ${link ? `<div class="small muted" style="margin-bottom:8px">For: <b>${esc(link.it.title)}</b>${est ? ` · plan estimate ≈ ${yen(est)}` : ""}</div>` : ""}
+      <form class="form" id="expForm">
+        <div class="row">
+          <label class="grow">Amount<input name="amount" type="number" inputmode="decimal" min="0" step="any" required value="${existing ? e.yen : ""}" placeholder="${est ? est : "e.g. 1800"}" /></label>
+          <label style="width:90px">Currency<select name="cur"><option value="JPY">¥ JPY</option><option value="USD">$ USD</option></select></label>
+        </div>
+        ${est && !existing ? `<button type="button" class="btn small" id="useEst">Use estimate (${yen(est)})</button>` : ""}
+        <div class="row">
+          <label class="grow">Category<select name="cat">${Object.entries(EXP_CATS).map(([k, v]) => `<option value="${k}" ${k === e.cat ? "selected" : ""}>${v[0]} ${v[1]}</option>`).join("")}</select></label>
+          <label class="grow">Paid by<select name="paidBy">${["me", "wife", "shared"].map((w) => `<option value="${w}" ${w === e.paidBy ? "selected" : ""}>${esc(whoName(w))}</option>`).join("")}</select></label>
+        </div>
+        <label>Date<input name="date" type="date" value="${e.date}" /></label>
+        <label>Linked stop (optional)<select name="itemId">${dayOpts(e.date)}</select></label>
+        <label>Note<input name="note" value="${esc(e.note || "")}" placeholder="e.g. Taxi to Kinkaku-ji, matcha gifts…" /></label>
+        <div class="row between"><button class="btn primary" type="submit">Save</button>${existing ? `<button class="btn" type="button" id="delExp" style="color:var(--bad)">Delete</button>` : ""}</div>
+      </form>`, (el) => {
+      const f = $("#expForm", el);
+      f.date.addEventListener("change", () => { f.itemId.innerHTML = dayOpts(f.date.value); });
+      const ue = $("#useEst", el);
+      if (ue) ue.onclick = () => { f.amount.value = est; f.cur.value = "JPY"; };
+      f.onsubmit = (ev) => {
+        ev.preventDefault();
+        const amt = Number(f.amount.value);
+        if (!(amt >= 0)) return;
+        const eid = existing ? existing.id : uid();
+        S.expenses = S.expenses || {};
+        S.expenses[eid] = {
+          id: eid, yen: Math.round(f.cur.value === "USD" ? amt * fx() : amt), cat: f.cat.value, paidBy: f.paidBy.value,
+          date: f.date.value, itemId: f.itemId.value, note: f.note.value.trim(), at: existing ? existing.at : Date.now(),
+        };
+        touch("expenses." + eid); closeModal(); render(); toast("Expense saved");
+      };
+      const del = $("#delExp", el);
+      if (del) del.onclick = () => { if (!confirm("Delete this expense?")) return; delete S.expenses[existing.id]; touch("expenses." + existing.id); closeModal(); render(); toast("Deleted"); };
+    });
+  }
+
+  function exportCsv() {
+    const rows = [["date", "category", "amount_jpy", "amount_usd", "paid_by", "stop", "note"]];
+    expenseList().slice().reverse().forEach((e) => {
+      const link = e.itemId && findItem(e.itemId);
+      rows.push([e.date, (EXP_CATS[e.cat] || EXP_CATS.other)[1], e.yen, (e.yen / fx()).toFixed(2), whoName(e.paidBy), link ? link.it.title : "", e.note || ""]);
+    });
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+    a.download = "japan-2026-expenses.csv";
+    a.click();
+  }
+
   function syncCard() {
     const st = Sync.status;
     if (Sync.cfg) {
@@ -607,7 +748,7 @@
         ${st.state === "error" ? `<div class="callout warn small">${st.error === "offline" ? "You're offline. Changes are saved here and will sync when you reconnect." : "Couldn't reach the sync server (" + esc(st.error) + "). Changes are kept on this phone and retried automatically."}</div>` : ""}
         <div class="small">Changes on either phone (itinerary edits, checkmarks, notes, favorites, booking statuses) appear on the other within seconds.</div>
         <div class="row wrap">
-          <button class="btn primary" data-act="invite">📲 Invite partner</button>
+          <button class="btn primary" data-act="invite">📲 Invite ${esc(other())}</button>
           <button class="btn" data-act="syncnow">🔄 Sync now</button>
           <button class="btn small ghost" data-act="unsync">Stop syncing on this phone</button>
         </div>
@@ -798,11 +939,11 @@
   async function share() {
     const code = await encodeState();
     const url = `${location.origin}${location.pathname}#import=${code}`;
-    const who = S.who ? ` from ${S.who === "wife" ? "my wife" : "me"}` : "";
+    const who = S.who && PEOPLE[S.who] ? ` from ${PEOPLE[S.who]}` : "";
     if (navigator.share) {
       try { await navigator.share({ title: "Japan 2026 plan" + who, text: "Open to load my latest version of our Japan plan", url }); return; } catch (e) { /* fall through */ }
     }
-    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it to your partner."); }
+    try { await navigator.clipboard.writeText(url); toast(`Link copied. Send it to ${other()}.`); }
     catch (e) { openModal(`<h3>Share link</h3><textarea style="width:100%;height:160px">${esc(url)}</textarea>`); }
   }
   function exportFile() {
@@ -913,9 +1054,14 @@
         navigator.clipboard.writeText(txt).then(() => toast("Day copied"), () => toast("Couldn't copy"));
         break;
       }
-      case "resetdays": if (confirm("Discard itinerary edits and restore the original plan? (Also resets it for your partner if you sync.)")) { S.days = null; touch("days"); render(); } break;
+      case "resetdays": if (confirm(`Discard itinerary edits and restore the original plan? (Also resets it for ${other()} if you sync.)`)) { S.days = null; touch("days"); render(); } break;
       case "resetall": if (confirm("Reset this device? Edits, checkmarks and notes are cleared here (a synced plan reloads from the cloud).")) { S = defaultState(); save(); render(); Sync.now(); } break;
       case "share": share(); break;
+      case "explore": ui.explore = el.dataset.val; ui.query = ""; render(); break;
+      case "addexp": expenseModal({ itemId: el.dataset.item, date: el.dataset.date }); break;
+      case "editexp": expenseModal({ id }); break;
+      case "setfx": { const v = Number($("#fxInput").value); if (v > 0) { S.fx = v; save(); render(); toast("Rate saved"); } break; }
+      case "exportcsv": exportCsv(); break;
       case "createsync": {
         const db = (T.syncDb || ($("#dbUrl") && $("#dbUrl").value) || "").trim();
         if (!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(db)) { toast("Enter your Firebase database URL"); return; }
@@ -945,6 +1091,7 @@
     window.scrollTo(0, 0);
   });
   $("#decideBtn").addEventListener("click", () => decideModal());
+  $("#expenseBtn").addEventListener("click", () => expenseModal());
   $("#modalClose").addEventListener("click", closeModal);
   $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 
@@ -969,7 +1116,7 @@
     try {
       const obj = await decodeState(m[1]);
       const when = obj.updatedAt ? new Date(obj.updatedAt).toLocaleString() : "unknown time";
-      const from = obj.who === "wife" ? " from your wife" : obj.who === "me" ? " from your husband" : "";
+      const from = PEOPLE[obj.who] ? ` from ${PEOPLE[obj.who]}` : "";
       if (confirm(`Load the shared plan${from} (edited ${when})?\nThis replaces the plan on this device.`)) {
         const keepWho = S.who;
         applyImported(obj);
@@ -980,8 +1127,8 @@
 
   function askWho() {
     if (S.who) return;
-    openModal(`<h3>Welcome! Who's using this phone?</h3><p class="small muted">Used to label shared plans and places you add.</p>
-      <div class="row wrap"><button class="btn primary" id="whoMe">Me</button><button class="btn primary" id="whoWife">My wife</button></div>`, (el) => {
+    openModal(`<h3>Welcome! Who's using this phone?</h3><p class="small muted">Used to label your picks, shared plans and places you add.</p>
+      <div class="row wrap"><button class="btn primary" id="whoMe">${esc(PEOPLE.me)}</button><button class="btn primary" id="whoWife">${esc(PEOPLE.wife)}</button></div>`, (el) => {
       $("#whoMe", el).onclick = () => { S.who = "me"; save(); closeModal(); };
       $("#whoWife", el).onclick = () => { S.who = "wife"; save(); closeModal(); };
     });
