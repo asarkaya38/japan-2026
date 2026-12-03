@@ -581,7 +581,7 @@
   };
 
   // Firebase Realtime Database URL for live sync between phones (set once; see Info → Sync).
-  const syncDb = "";
+  const syncDb = "https://japan-2026-362ac-default-rtdb.firebaseio.com";
 
   window.TRIP = { syncDb, version: "2026-12-02c", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
 })();
