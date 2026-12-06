@@ -891,7 +891,7 @@
   // ---------- Expenses ----------
   const EXP_CATS = {
     food: ["🍽️", "Food"], coffee: ["☕", "Coffee & sweets"], transport: ["🚆", "Trains & transit"], taxi: ["🚕", "Taxi"],
-    tickets: ["🎟️", "Tickets & sights"], shopping: ["🛍️", "Shopping & gifts"], hotel: ["🏨", "Hotels"], flight: ["✈️", "Flights"], other: ["💳", "Other"],
+    tickets: ["🎟️", "Activities & tickets"], shopping: ["🛍️", "Shopping & gifts"], hotel: ["🏨", "Hotels"], flight: ["✈️", "Flights"], other: ["💳", "Other"],
   };
   const KIND_TO_CAT = { food: "food", coffee: "coffee", train: "transport", taxi: "taxi", sight: "tickets", shop: "shopping", hotel: "hotel", flight: "flight", prayer: "other", luggage: "other" };
   const fx = () => Number(S.fx) || 150;
@@ -930,6 +930,10 @@
     list.forEach((e) => (byWho[e.paidBy] = (byWho[e.paidBy] || 0) + Number(e.yen)));
     const card = (title, inner, opts) => fold(title, inner, Object.assign({ cls: "card" }, opts));
     const tripSpent = sumYen(list.filter((e) => !["hotel", "flight"].includes(e.cat)));
+    const groupSum = (cats) => sumYen(list.filter((e) => cats.includes(e.cat)));
+    const tiles = [["Total", spent, "💴"], ["Flights", groupSum(["flight"]), "✈️"], ["Hotels", groupSum(["hotel"]), "🏨"], ["Trains & taxis", groupSum(["transport", "taxi"]), "🚆"],
+      ["Food & coffee", groupSum(["food", "coffee"]), "🍽️"], ["Activities", groupSum(["tickets"]), "🎟️"], ["Shopping", groupSum(["shopping"]), "🛍️"], ["Other", groupSum(["other"]), "💳"]];
+    const fixed = T.bookings.filter((b) => b.fixed);
     return `<h2>Budget & expenses</h2>
       <div class="card hero">
         <div class="muted small">Spent so far</div>
@@ -938,6 +942,9 @@
         <div class="small muted">${yen(tripSpent)} on activities, food & transport vs. ≈ ${yen(est)} planned (hotels & flights tracked separately).</div>
         <button class="btn primary block" style="margin-top:10px" data-act="addexp">＋ Add expense</button>
       </div>
+      <div class="tiles">${tiles.map(([l, v, i]) => `<div class="tile ${l === "Total" ? "total" : ""}"><span>${i} ${l}</span><b>${yen(v)}</b></div>`).join("")}</div>
+      ${card("✈️🏨 Flights, hotels & trains", `<div class="tiny muted" style="margin-bottom:4px">The big costs that aren't stops in the plan. Tap ＋ to record what you paid.</div>` +
+        fixed.map((b) => { const paid = sumYen(paidForBooking(b.id)); return `<div class="row between small" style="padding:7px 0;border-top:1px dashed var(--line)"><span class="grow">${b.icon} ${esc(b.title)}</span>${paid ? `<a href="#" data-act="booking" data-id="${b.id}"><b>${yen(paid)}</b></a>` : `<button class="btn small" data-act="addpay" data-id="${b.id}" data-noreturn="1">＋ Record</button>`}</div>`; }).join(""), { open: fixed.some((b) => !paidForBooking(b.id).length) })}
       ${list.length ? card("📊 By category", Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="small" style="margin-top:6px"><div class="row between"><span>${(EXP_CATS[k] || EXP_CATS.other).join(" ")}</span><b>${yen(v)}</b></div><div class="bar cat" style="margin:4px 0 0"><span style="width:${(v / catMax) * 100}%"></span></div></div>`).join(""), { open: true }) : ""}
       ${list.length ? card("👥 Who paid", ["me", "wife", "shared"].filter((w) => byWho[w]).map((w) => `<div class="row between small" style="padding:4px 0"><span>${esc(whoName(w))}</span><b>${yen(byWho[w])}</b></div>`).join("")) : ""}
       ${card("🗓️ By day: planned vs spent", days().map((d) => {
@@ -960,7 +967,7 @@
     const link = itemId ? findItem(itemId) : existing && existing.itemId ? findItem(existing.itemId) : null;
     const e = existing || {
       yen: "", cat: bk ? bookingCat(bk) : link ? KIND_TO_CAT[link.it.kind] || "other" : "food",
-      date: date || (bk && bk.date) || (link ? link.day.date : japanToday() >= "2026-12-09" && japanToday() <= "2026-12-20" ? japanToday() : "2026-12-10"),
+      date: date || (bk && (bk.payDate || bk.date)) || (link ? link.day.date : japanToday() >= "2026-12-09" && japanToday() <= "2026-12-20" ? japanToday() : "2026-12-10"),
       paidBy: S.who || "shared", note: bk ? bk.title : "", itemId: itemId || "", bookingId: bk ? bk.id : "",
     };
     const est = link && link.it.yen;
@@ -1284,7 +1291,7 @@
     switch (act) {
       case "done": checkpoint(); S.done[id] = !S.done[id]; touch("done." + id); render(); toast(S.done[id] ? "Marked done" : "Unmarked", { undo: true }); break;
       case "booking": bookingModal(id); break;
-      case "addpay": expenseModal({ bookingId: id, after: () => bookingModal(id) }); break;
+      case "addpay": expenseModal({ bookingId: id, after: el.dataset.noreturn ? null : () => bookingModal(id) }); break;
       case "viewatt": viewAttachment(id); break;
       case "addlink": addLinkModal(el.dataset.ref); break;
       case "editday": ui.editDay = el.dataset.day || null; render(); break;

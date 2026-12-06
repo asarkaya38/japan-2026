@@ -646,11 +646,11 @@
 
   // Bookings. how[]: kind = online | web | tel | email | wa (WhatsApp). The app builds the ready-to-send message from date/time/ask.
   const bookings = [
-    { id: "b-flight", icon: "✈️", title: "Flights UA837 / UA838", status: "booked", when: "Dec 9 10:45 → Dec 10 15:05 · Dec 20 16:55 → 09:30", details: "Narita Terminal 1 (South Wing). Online check-in opens 24 h before." },
-    { id: "b-yukari", icon: "🏨", title: "Yukari Kyoto · 5 nights", status: "booked", when: "Dec 10–15", details: "Send them a message through your booking app: flight UA837, arrival ~20:30, and ask what to do if you're late (desk may close at 22:00)." },
-    { id: "b-uheim", icon: "🏨", title: "U-Heim Osaka (apartment) · 2 nights", status: "booked", when: "Dec 15–17", details: "Ask for the self check-in instructions (check-in 15:00–23:59, check-out 10:00)." },
-    { id: "b-tosei", icon: "🏨", title: "Tosei Hotel Cocone Kanda · 3 nights", status: "booked", when: "Dec 17–20", details: "Bags can be dropped on arrival (Dec 17 ~11:00) and stored after check-out on Dec 20." },
-    { id: "b-shinkansen17", icon: "🚄", title: "Nozomi 242 Shin-Osaka → Tokyo", status: "booked", when: "Dec 17 · 8:06 → 10:33 · Car 14, 4D/4E", details: "Booked on SmartEX. Seat E is on the Mt Fuji side.", how: [{ kind: "web", label: "Open SmartEX", url: "https://smart-ex.jp/en/" }] },
+    { id: "b-flight", icon: "✈️", title: "Flights UA837 / UA838", status: "booked", payDate: "2026-12-09", fixed: true, when: "Dec 9 10:45 → Dec 10 15:05 · Dec 20 16:55 → 09:30", details: "Narita Terminal 1 (South Wing). Online check-in opens 24 h before." },
+    { id: "b-yukari", icon: "🏨", title: "Yukari Kyoto · 5 nights", status: "booked", payDate: "2026-12-10", fixed: true, when: "Dec 10–15", details: "Send them a message through your booking app: flight UA837, arrival ~20:30, and ask what to do if you're late (desk may close at 22:00)." },
+    { id: "b-uheim", icon: "🏨", title: "U-Heim Osaka (apartment) · 2 nights", status: "booked", payDate: "2026-12-15", fixed: true, when: "Dec 15–17", details: "Ask for the self check-in instructions (check-in 15:00–23:59, check-out 10:00)." },
+    { id: "b-tosei", icon: "🏨", title: "Tosei Hotel Cocone Kanda · 3 nights", status: "booked", payDate: "2026-12-17", fixed: true, when: "Dec 17–20", details: "Bags can be dropped on arrival (Dec 17 ~11:00) and stored after check-out on Dec 20." },
+    { id: "b-shinkansen17", icon: "🚄", title: "Nozomi 242 Shin-Osaka → Tokyo", status: "booked", payDate: "2026-12-17", fixed: true, when: "Dec 17 · 8:06 → 10:33 · Car 14, 4D/4E", details: "Booked on SmartEX. Seat E is on the Mt Fuji side.", how: [{ kind: "web", label: "Open SmartEX", url: "https://smart-ex.jp/en/" }] },
 
     {
       id: "b-sudaku", icon: "🥩", title: "Sudaku Kyoto: halal A5 yakiniku lunch", place: "k-sudaku", status: "todo",
@@ -746,7 +746,7 @@
       steps: ["Buy a timed ticket on the official site for Dec 19."],
       how: [{ kind: "online", label: "Official tickets", url: "https://www.teamlab.art/e/planets/" }],
     },
-    { id: "b-nex", icon: "🚆", title: "N'EX Round Trip + Nozomi to Kyoto", status: "todo", when: "Buy on Dec 10 after landing", details: "N'EX TOKYO Round Trip ¥5,200 pp at the JR office in Narita B1 (covers Dec 20 too). Book the Nozomi Shinagawa → Kyoto in SmartEX (¥13,970 pp) once you're through customs.", how: [{ kind: "web", label: "N'EX Round Trip info", url: "https://www.jreast.co.jp/en/multi/pass/nex.html" }, { kind: "web", label: "SmartEX", url: "https://smart-ex.jp/en/" }] },
+    { id: "b-nex", icon: "🚆", title: "N'EX Round Trip + Nozomi to Kyoto", status: "todo", payDate: "2026-12-10", fixed: true, when: "Buy on Dec 10 after landing", details: "N'EX TOKYO Round Trip ¥5,200 pp at the JR office in Narita B1 (covers Dec 20 too). Book the Nozomi Shinagawa → Kyoto in SmartEX (¥13,970 pp) once you're through customs.", how: [{ kind: "web", label: "N'EX Round Trip info", url: "https://www.jreast.co.jp/en/multi/pass/nex.html" }, { kind: "web", label: "SmartEX", url: "https://smart-ex.jp/en/" }] },
     { id: "b-vjw", icon: "🛂", title: "Visit Japan Web (immigration + customs QR)", status: "todo", deadline: "Before Dec 9", details: "Register both passports and the flight; screenshot the QR codes.", how: [{ kind: "online", label: "Visit Japan Web", url: "https://www.vjw.digital.go.jp/" }] },
     { id: "b-esim", icon: "📶", title: "eSIM / pocket Wi-Fi", status: "todo", deadline: "Before Dec 9", details: "Install an eSIM (e.g. Ubigi, Airalo, Mobal) before flying; activate it on landing." },
   ];
@@ -862,5 +862,5 @@
 
   const people = { me: "Ahmet Şemi", wife: "Xiwen" };
 
-  window.TRIP = { people, syncDb, version: "2026-12-06b", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
+  window.TRIP = { people, syncDb, version: "2026-12-06c", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
 })();

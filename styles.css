@@ -314,3 +314,10 @@ details.day[open] .chev { transform: rotate(90deg); }
 .att-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f3f4f6; }
 .att-ico { width: 44px; height: 44px; display: grid; place-items: center; font-size: 22px; background: #f8f6f1; border-radius: 8px; }
 .att-full { width: 100%; height: auto; border-radius: 12px; background: #fff; display: block; }
+
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; }
+.tile span { font-size: 12px; color: var(--muted); }
+.tile b { font-size: 17px; }
+.tile.total { grid-column: span 2; background: #fff7ed; border-color: #fed7aa; }
+@media (min-width: 600px) { .tiles { grid-template-columns: repeat(4, 1fr); } .tile.total { grid-column: span 4; } }
