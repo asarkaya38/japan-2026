@@ -307,3 +307,10 @@ details.day[open] .chev { transform: rotate(90deg); }
 .pill-nav button b { display: block; font-size: 16px; }
 .pill-nav button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .pill-nav button.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.att-list { margin-top: 4px; }
+.att-row { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px dashed var(--line); cursor: pointer; }
+.att-row:first-child { border-top: 0; }
+.att-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #f3f4f6; }
+.att-ico { width: 44px; height: 44px; display: grid; place-items: center; font-size: 22px; background: #f8f6f1; border-radius: 8px; }
+.att-full { width: 100%; height: auto; border-radius: 12px; background: #fff; display: block; }

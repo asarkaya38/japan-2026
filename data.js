@@ -142,7 +142,7 @@
     P("t-meiji", "Meiji Jingū", "tokyo", "sight", { area: "Harajuku", lat: 35.6764, lng: 139.6993, savedBy: ["suggested"], mustSee: true, hours: "Sunrise–sunset", notes: "Forest shrine. Walk in from Harajuku and exit toward Yoyogi Park." }),
     P("t-harajuku", "Takeshita-dōri & Omotesandō", "tokyo", "shop", { area: "Harajuku", lat: 35.6716, lng: 139.7031, savedBy: ["suggested"], notes: "Youth fashion street and then the tree-lined Omotesandō avenue (often lit for Christmas)." }),
     P("t-camii", "Tokyo Camii (Turkish mosque)", "tokyo", "mosque", { area: "Yoyogi-Uehara", addr: "1-19 Oyamacho, Shibuya, Tokyo", lat: 35.6680, lng: 139.6770, savedBy: ["suggested"], mustSee: true, hours: "10:00–18:00 · Fridays: sightseeing visitors only after 14:30", notes: "Japan's most beautiful mosque, with a halal market in the building. Planned for Jumu'ah on Friday Dec 18 (you're coming to pray, so the 14:30 tourist rule doesn't apply). Confirm the khutbah time on tokyocamii.org. Scarves are lent." }),
-    P("t-shibuyasky", "Shibuya Sky", "tokyo", "view", { area: "Shibuya", lat: 35.6585, lng: 139.7022, savedBy: ["suggested"], booking: "required", price: "~¥2,500–3,500", notes: "Open-air rooftop over Shibuya Crossing. Sunset slots sell out: book online now (sunset ~16:30, book ~15:40–16:00 entry)." }),
+    P("t-shibuyasky", "Shibuya Sky", "tokyo", "view", { area: "Shibuya", lat: 35.6585, lng: 139.7022, savedBy: ["suggested"], booking: "required", price: "~¥2,500–3,500", notes: "Open-air rooftop over Shibuya Crossing. You're booked for 21:00 (night view); last admission 21:20." }),
     P("t-crossing", "Shibuya Crossing & Hachikō", "tokyo", "area", { area: "Shibuya", lat: 35.6595, lng: 139.7005, savedBy: ["suggested"], notes: "The famous scramble. Watch it from Shibuya Sky or the Mag's Park rooftop." }),
     P("t-eastgarden", "Imperial Palace East Gardens", "tokyo", "garden", { area: "Ōtemachi", lat: 35.6852, lng: 139.7556, savedBy: ["suggested"], hours: "9:00–16:00 · CLOSED MON & FRI", price: "Free", notes: "Free gardens on the old Edo Castle grounds, 15 min walk from the hotel. Planned for Saturday Dec 19." }),
     P("t-kandamyojin", "Kanda Myōjin", "tokyo", "sight", { area: "Ochanomizu", lat: 35.7020, lng: 139.7679, savedBy: ["suggested"], notes: "Colorful shrine 10 min from the hotel, beside Akihabara. Nice early-morning walk." }),
@@ -420,8 +420,8 @@
     },
     {
       id: "d18", date: "2026-12-18", city: "tokyo", chips: ["tokyo"], base: "tokyo", hotel: "h-tokyo",
-      title: "Meiji Jingū → Jumu'ah at Tokyo Camii → Shibuya sunset & Blue Cave",
-      summary: "Friday: forest shrine, Friday prayer at Tokyo's beautiful Turkish mosque, Omotesandō coffee, Shibuya Sky at sunset and the blue-lit avenue.",
+      title: "Meiji Jingū → Jumu'ah at Tokyo Camii → Shibuya night (Sky at 21:00)",
+      summary: "Friday: forest shrine, Friday prayer at Tokyo's beautiful Turkish mosque, Omotesandō coffee, halal wagyu dinner, the blue-lit avenue, then Shibuya Sky at night (booked 21:00).",
       items: [
         I("08:30", "JR Chūō/Yamanote to Harajuku (~25 min)", { kind: "train" }),
         I("09:00", "Meiji Jingū forest shrine", { kind: "sight", place: "t-meiji" }),
@@ -429,9 +429,11 @@
         I("11:15", "Tokyo Camii: Jumu'ah prayer", { kind: "prayer", place: "t-camii", notes: "Confirm khutbah time at tokyocamii.org. Halal market downstairs." }),
         I("13:00", "Lunch: Halal Wagyu Stall (Shibuya)", { kind: "food", place: "t-wagyustall" }),
         I("14:15", "Takeshita-dōri & Omotesandō; Koffee Mameya beans", { kind: "shop", place: "t-mameya" }),
-        I("15:45", "Shibuya Sky sunset slot (BOOK)", { kind: "sight", place: "t-shibuyasky", notes: "Sunset 16:28. Then walk the Scramble Crossing." }),
-        I("17:15", "Shibuya Crossing → Blue Cave illumination (Kōen-dōri)", { kind: "walk", place: "t-bluecave" }),
+        I("15:45", "Shibuya shopping: Miyashita Park, Parco, Tower Records", { kind: "shop", optional: true, notes: "Free time before dinner." }),
+        I("17:15", "Shibuya Crossing & Hachikō at dusk", { kind: "walk", place: "t-crossing" }),
         I("18:30", "Dinner: Halal Wagyu Yakiniku Gyumon Shibuya (BOOK)", { kind: "food", place: "t-gyumon" }),
+        I("20:00", "Blue Cave illumination walk (Kōen-dōri)", { kind: "walk", place: "t-bluecave", notes: "Lit 17:00–22:00, 10 min from Gyumon." }),
+        I("21:00", "Shibuya Sky night view (BOOKED 21:00)", { kind: "sight", place: "t-shibuyasky", notes: "Last admission 21:20. Your ticket QR is under Bookings → Shibuya Sky (attach it there)." }),
       ],
       food: [
         { meal: "Lunch", places: ["t-wagyustall"] },
@@ -557,7 +559,9 @@
     "d18 11:15": [0, "Free"],
     "d18 13:00": [7000, "~¥2,000–5,000 pp"],
     "d18 14:15": [2500, "Coffee beans ~¥2,000–3,000/bag"],
-    "d18 15:45": [6800, "¥3,400 pp online (entry from 15:00)"],
+    "d18 15:45": [0, "Free (shopping extra)"],
+    "d18 20:00": [0, "Free"],
+    "d18 21:00": [6800, "¥3,400 pp (paid online)"],
     "d18 17:15": [0, "Free"],
     "d18 18:30": [24400, "Halal wagyu ~¥8,000–15,000 pp + JR home ¥210 pp"],
     "d19 09:00": [0, "Free"],
@@ -624,7 +628,6 @@
     "d17 19:00": [{ place: "t-gyumon-asakusa", why: "Halal wagyu ramen by Kaminarimon" }, { place: "t-honolu-asakusa", why: "Halal ramen behind Sensō-ji" }],
     "d18 13:00": [{ place: "t-camii", why: "Halal market & café in the mosque" }, { place: "t-honolu-ebisu", why: "Halal ramen in Ebisu" }],
     "d18 14:15": [{ place: "t-harajuku", why: "Takeshita-dōri street fashion" }],
-    "d18 15:45": [{ title: "Shibuya Parco / Mag's Park rooftop", why: "Free crossing views, no booking" }],
     "d18 18:30": [{ place: "t-wagyustall", why: "Casual halal wagyu bowls" }, { place: "t-slice", why: "Wagyu shabu-shabu (Muslim-friendly, not certified)" }],
     "d19 09:00": [{ place: "t-kandamyojin", why: "Colorful shrine 10 min from the hotel" }],
     "d19 12:00": [{ place: "t-ayam", why: "Halal ramen (Okachimachi)" }, { place: "t-hangry", why: "Halal fried chicken near the hotel" }],
@@ -722,10 +725,10 @@
       ask: "", askJP: "",
     },
     {
-      id: "b-shibuyasky", icon: "🌆", title: "Shibuya Sky sunset ticket", place: "t-shibuyasky", status: "todo",
-      date: "2026-12-18", time: "15:40", when: "Fri Dec 18 · entry ~15:40 (sunset 16:28)", deadline: "On sale now (opened Dec 4)",
-      details: "Tickets go on sale 14 days ahead at 00:00 Japan time, so Dec 18 is already open and sunset slots sell fast. ¥3,400 pp online for entry from 15:00. Free cancellation until the day before.",
-      steps: ["Open the official ticket site → Dec 18 → choose a 15:20–16:00 entry slot, 2 adults.", "If sunset slots are sold out, check again for cancellations or try Klook.", "Show the QR code at the 14th floor."],
+      id: "b-shibuyasky", icon: "🌆", title: "Shibuya Sky ticket", place: "t-shibuyasky", status: "booked",
+      date: "2026-12-18", time: "21:00", when: "Fri Dec 18 · 21:00 entry (night view)",
+      details: "Booked for 21:00 (last admission 21:20). ¥3,400 pp online. Free cancellation until the day before. Go to the 14th floor of Shibuya Scramble Square and show your QR code.",
+      steps: ["Attach your ticket QR code / confirmation below so it works offline.", "Record what you paid under Payments.", "On the day: Shibuya Scramble Square 14F → show the QR."],
       how: [{ kind: "online", label: "Official tickets", url: "https://www.shibuya-scramble-square.com/sky/ticket/" }],
       ask: "", askJP: "",
     },
@@ -859,5 +862,5 @@
 
   const people = { me: "Ahmet Şemi", wife: "Xiwen" };
 
-  window.TRIP = { people, syncDb, version: "2026-12-06a", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
+  window.TRIP = { people, syncDb, version: "2026-12-06b", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
 })();

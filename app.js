@@ -25,6 +25,7 @@
     expenses: {},
     fx: 150,
     bookingInfo: {},
+    attachments: {},
   });
   let S = loadState();
   let ui = { tab: "today", planDay: null, foodCity: "all", foodType: "all", placesCity: "all", placesType: "all", query: "", nearMe: false, mapCity: "all", open: new Set(), explore: "food", editDay: null };
@@ -55,14 +56,15 @@
 
   // ---------- Live sync (Firebase Realtime Database REST API) ----------
   const SYNC_KEY = "jp26-sync";
-  const SYNC_FIELDS = ["days", "addedPlaces", "meta", "done", "checks", "bookings", "expenses", "bookingInfo"];
+  const SYNC_FIELDS = ["days", "addedPlaces", "meta", "done", "checks", "bookings", "expenses", "bookingInfo", "attachments"];
   const Sync = (() => {
     let cfg = null;
     try { cfg = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch (e) { cfg = null; }
     let timer = null, busy = false, again = false, stream = null;
     const status = { state: cfg ? "idle" : "off", at: null, error: "" };
 
-    const url = () => `${cfg.db.replace(/\/+$/, "")}/trips/${cfg.space}.json`;
+    // State lives in /trips/<space>/{data,updatedAt,by}; attachment files in /trips/<space>/files/<id>.
+    const base = () => `${cfg.db.replace(/\/+$/, "")}/trips/${cfg.space}`;
     const pick = (o) => Object.fromEntries(SYNC_FIELDS.map((f) => [f, o[f] ?? null]));
     function merge(remote, local, dirty) {
       const out = clone(remote);
@@ -92,24 +94,25 @@
       if (busy) { again = true; return; }
       busy = true; setStatus("busy");
       try {
-        const res = await fetch(url(), { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const remote = await res.json();
-        const remoteData = remote && remote.data ? JSON.parse(remote.data) : null;
-        const remoteAt = remote ? remote.updatedAt : null;
+        const [rd, ra] = await Promise.all([fetch(`${base()}/data.json`, { cache: "no-store" }), fetch(`${base()}/updatedAt.json`, { cache: "no-store" })]);
+        if (!rd.ok || !ra.ok) throw new Error(`HTTP ${rd.ok ? ra.status : rd.status}`);
+        const rawData = await rd.json();
+        const remoteData = rawData ? JSON.parse(rawData) : null;
+        const remoteAt = await ra.json();
         let changed = false;
         if (!(S.dirty || []).length) {
           if (remoteData && remoteAt !== S.syncedAt) { changed = apply(remoteData); S.syncedAt = remoteAt; save(); }
         } else {
           const merged = remoteData ? merge(remoteData, S, S.dirty) : pick(S);
           const now = Date.now();
-          const put = await fetch(url(), { method: "PUT", body: JSON.stringify({ data: JSON.stringify(merged), updatedAt: now, by: S.who || "" }) });
+          const put = await fetch(`${base()}.json`, { method: "PATCH", body: JSON.stringify({ data: JSON.stringify(merged), updatedAt: now, by: S.who || "" }) });
           if (!put.ok) throw new Error(`HTTP ${put.status}`);
           changed = apply(merged);
           S.dirty = []; S.syncedAt = now; save();
         }
         setStatus("ok");
         if (changed) safeRender();
+        Files.syncAll();
       } catch (e) {
         setStatus("error", navigator.onLine === false ? "offline" : String(e.message || e));
       } finally {
@@ -120,7 +123,7 @@
     function listen() {
       if (stream) { stream.close(); stream = null; }
       if (!cfg || !window.EventSource) return;
-      stream = new EventSource(url());
+      stream = new EventSource(`${base()}/updatedAt.json`);
       const onEvt = () => { clearTimeout(listen._t); listen._t = setTimeout(run, 400); };
       stream.addEventListener("put", onEvt);
       stream.addEventListener("patch", onEvt);
@@ -152,12 +155,68 @@
         localStorage.removeItem(SYNC_KEY);
         setStatus("off");
       },
+      fileUrl(id) { return cfg ? `${base()}/files/${id}.json` : null; },
       joinLink() {
         const code = btoa(JSON.stringify(cfg)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
         return `${location.origin}${location.pathname}#join=${code}`;
       },
     };
   })();
+  // ---------- Attachment files: cached on the phone (IndexedDB) for offline use, shared via Firebase ----------
+  const Files = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("jp26-files", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("files");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }));
+    const tx = async (mode, fn) => {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const t = db.transaction("files", mode);
+        const req = fn(t.objectStore("files"));
+        t.oncomplete = () => res(req ? req.result : undefined);
+        t.onerror = () => rej(t.error);
+      });
+    };
+    const local = { get: (id) => tx("readonly", (st) => st.get(id)), put: (id, v) => tx("readwrite", (st) => st.put(v, id)) };
+    async function upload(id, file) {
+      const u = Sync.fileUrl(id);
+      if (!u) return false;
+      try { const r = await fetch(u, { method: "PUT", body: JSON.stringify(file) }); return r.ok; } catch (e) { return false; }
+    }
+    async function get(id) {
+      let f = await local.get(id).catch(() => null);
+      if (f) return f;
+      const u = Sync.fileUrl(id);
+      if (!u) return null;
+      try {
+        const r = await fetch(u, { cache: "no-store" });
+        f = r.ok ? await r.json() : null;
+        if (f) await local.put(id, f);
+        return f;
+      } catch (e) { return null; }
+    }
+    let running = false;
+    // Download partner's files for offline use; (re-)upload ours if the cloud copy is missing.
+    async function syncAll() {
+      if (running || !Sync.cfg) return;
+      running = true;
+      try {
+        for (const a of Object.values(S.attachments || {})) {
+          if (a.type === "link") continue;
+          const mine = await local.get(a.id).catch(() => null);
+          const u = Sync.fileUrl(a.id);
+          if (!mine) { await get(a.id); continue; }
+          const r = await fetch(`${u}?shallow=true`, { cache: "no-store" }).catch(() => null);
+          if (r && r.ok && (await r.json()) === null) await upload(a.id, mine);
+        }
+      } finally { running = false; }
+    }
+    return { get, save: async (id, file) => { await local.put(id, file); return upload(id, file); }, syncAll };
+  })();
+
   // Undo: snapshot synced data before a change; Undo restores it (and syncs the restore).
   const undoStack = [];
   function checkpoint() {
@@ -349,11 +408,15 @@
     const icon = KIND_ICON[it.kind] || (p ? catIcon(p.cat) : "•");
     const alts = it.alt || [];
     const hasMore = true;
-    const spentList = spentForItem(it.id);
+    const linkedBookings = bookingsForPlace(it.place);
+    const spentList = spentForItem(it.id, linkedBookings.map((b) => b.id));
+    const atts = attachmentsFor([it.id, ...linkedBookings.map((b) => b.id)]);
     const spent = sumYen(spentList);
     const tags = [];
     if (p && p.halal && isFood(p)) tags.push(`<span class="chip ${HALAL[p.halal][1]}">${HALAL_SHORT[p.halal]}</span>`);
     if (alts.length) tags.push(`<span class="chip alt-count">⇄ ${alts.length}</span>`);
+    if (linkedBookings.some((b) => bstatus(b) === "booked")) tags.push(`<span class="chip booked">🎫 Booked</span>`);
+    if (atts.length) tags.push(`<span class="chip">📎 ${atts.length}</span>`);
     let body = "";
     if (open) {
       const links = [];
@@ -367,6 +430,8 @@
         ${it.notes ? `<div class="tl-notes">${esc(it.notes)}</div>` : ""}
         ${it.cost || spentList.length ? `<div class="tiny muted" style="margin-top:6px">💴 ${it.cost ? `est. ${esc(it.cost)}` : ""}${spentList.length ? `${it.cost ? " · " : ""}spent ${spentList.map((e) => `<a href="#" data-act="editexp" data-id="${e.id}">${yen(e.yen)}</a>`).join(" + ")}` : ""}</div>` : ""}
         ${links.length ? `<div class="row wrap" style="margin-top:8px">${links.join("")}</div>` : ""}
+        ${linkedBookings.map((b) => `<button class="btn small" style="margin-top:8px" data-act="booking" data-id="${b.id}">🎫 Booking: ${BOOK_LABEL[bstatus(b)] || bstatus(b)} ›</button>`).join(" ")}
+        ${fold(`📎 Attachments${atts.length ? ` (${atts.length})` : ""}`, attachmentsHtml(linkedBookings[0] ? linkedBookings[0].id : it.id, [it.id, ...linkedBookings.map((b) => b.id)]), { open: atts.length > 0 })}
         ${alts.length ? `<div class="alt-box"><h4>Alternatives</h4>${alts.map((a, ai) => altHtml(day, idx, a, ai, editable)).join("")}</div>` : ""}
         <div class="edit-tools"><button data-act="addexp" data-item="${it.id}">💴 Expense</button></div>
       </div>`;
@@ -570,6 +635,113 @@
     setTimeout(() => map && map.invalidateSize(), 100);
   }
 
+  // ---------- Attachments (tickets, QR codes, PDFs, links) ----------
+  const attachmentsFor = (refs) => Object.values(S.attachments || {}).filter((a) => refs.includes(a.ref)).sort((a, b) => a.at - b.at);
+  const bookingsForPlace = (pid) => (pid ? T.bookings.filter((b) => b.place === pid) : []);
+  const attIcon = (a) => (a.type === "link" ? "🔗" : a.type.startsWith("image/") ? "🖼️" : a.type === "application/pdf" ? "📄" : "📎");
+
+  function attachmentsHtml(ref, refs = [ref]) {
+    const list = attachmentsFor(refs);
+    return `<div class="att-list">
+      ${list.map((a) => `<div class="att-row" data-act="viewatt" data-id="${a.id}">
+        ${a.type.startsWith("image/") ? `<img class="att-thumb" data-thumb="${a.id}" alt="" />` : `<span class="att-ico">${attIcon(a)}</span>`}
+        <span class="grow small"><b>${esc(a.name)}</b><br><span class="tiny muted">${PEOPLE[a.by] ? esc(PEOPLE[a.by]) + " · " : ""}${new Date(a.at).toLocaleDateString()}</span></span>
+        <span class="muted">›</span></div>`).join("")}
+      <div class="row wrap" style="margin-top:6px">
+        <label class="btn small">📷 Photo / screenshot<input type="file" accept="image/*" hidden data-attach="${ref}" /></label>
+        <label class="btn small">📄 PDF / file<input type="file" accept="application/pdf,image/*" hidden data-attach="${ref}" /></label>
+        <button class="btn small" data-act="addlink" data-ref="${ref}">🔗 Link</button>
+      </div>
+    </div>`;
+  }
+
+  async function loadThumbs(root) {
+    for (const img of $$("img[data-thumb]", root)) {
+      const f = await Files.get(img.dataset.thumb);
+      if (f) img.src = f.data;
+      else img.replaceWith(Object.assign(document.createElement("span"), { className: "att-ico", textContent: "⏳" }));
+    }
+  }
+
+  function readFile(file) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  }
+  async function shrinkImage(file) {
+    const url = await readFile(file);
+    if (file.size < 600 * 1024) return { data: url, type: file.type };
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const scale = Math.min(1, 1800 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return { data: c.toDataURL("image/jpeg", 0.9), type: "image/jpeg" };
+  }
+
+  async function addAttachment(ref, file) {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { toast("File is too big (max 8 MB)"); return; }
+    toast("Saving…");
+    const isImg = file.type.startsWith("image/");
+    const { data, type } = isImg ? await shrinkImage(file) : { data: await readFile(file), type: file.type || "application/octet-stream" };
+    const id = uid() + uid();
+    const name = prompt("Name for this attachment:", isImg ? "QR code / ticket" : file.name) || file.name;
+    const uploaded = await Files.save(id, { name, type, data });
+    checkpoint();
+    S.attachments = S.attachments || {};
+    S.attachments[id] = { id, ref, name, type, size: data.length, at: Date.now(), by: S.who || "" };
+    touch("attachments." + id);
+    render();
+    if (!$("#modal").classList.contains("hidden") && $("#modalBody [data-reopen]")) reopenModal();
+    toast(Sync.cfg && !uploaded ? "Saved on this phone; it will sync when you're online" : "Attachment saved");
+  }
+
+  function addLinkModal(ref) {
+    openModal(`<h3>🔗 Add a link</h3><form class="form" id="lkForm">
+      <label>Link<input name="url" type="url" required placeholder="https://… (ticket, booking confirmation, Wallet pass)" /></label>
+      <label>Name<input name="name" placeholder="e.g. Shibuya Sky ticket" /></label>
+      <button class="btn primary">Save</button></form>`, (el) => {
+      $("#lkForm", el).onsubmit = (e) => {
+        e.preventDefault();
+        const id = uid() + uid();
+        checkpoint();
+        S.attachments = S.attachments || {};
+        S.attachments[id] = { id, ref, name: e.target.name.value.trim() || "Link", type: "link", url: e.target.url.value.trim(), at: Date.now(), by: S.who || "" };
+        touch("attachments." + id); closeModal(); render(); toast("Link saved", { undo: true });
+      };
+    });
+  }
+
+  async function viewAttachment(id) {
+    const a = S.attachments[id];
+    if (!a) return;
+    const footer = `<div class="row wrap" style="margin-top:12px"><button class="btn small" id="attRename">Rename</button><button class="btn small" id="attDel" style="color:var(--bad)">Remove</button></div>`;
+    const wire = (el) => {
+      $("#attRename", el).onclick = () => { const n = prompt("New name:", a.name); if (n) { S.attachments[id].name = n; touch("attachments." + id); render(); viewAttachment(id); } };
+      $("#attDel", el).onclick = () => { if (!confirm(`Remove “${a.name}”?`)) return; checkpoint(); delete S.attachments[id]; touch("attachments." + id); closeModal(); render(); toast("Attachment removed", { undo: true }); };
+    };
+    if (a.type === "link") {
+      openModal(`<h3>🔗 ${esc(a.name)}</h3><p class="small" style="word-break:break-all">${esc(a.url)}</p><a class="btn primary" href="${esc(a.url)}" target="_blank" rel="noopener">Open link</a>${footer}`, wire);
+      return;
+    }
+    openModal(`<h3>${attIcon(a)} ${esc(a.name)}</h3><div id="attBody" class="muted small">Loading…</div>${footer}`, wire);
+    const f = await Files.get(id);
+    const body = $("#attBody");
+    if (!body) return;
+    if (!f) { body.textContent = "Not available offline yet. Connect to the internet once to download it."; return; }
+    if (a.type.startsWith("image/")) {
+      body.innerHTML = `<div class="tiny muted" style="margin-bottom:6px">Tip: turn your screen brightness up when scanning.</div><img src="${f.data}" class="att-full" alt="" />`;
+    } else {
+      const blob = await (await fetch(f.data)).blob();
+      const url = URL.createObjectURL(blob);
+      body.innerHTML = `<div class="row wrap"><a class="btn primary" href="${url}" target="_blank" rel="noopener">Open ${a.type === "application/pdf" ? "PDF" : "file"}</a><a class="btn" href="${url}" download="${esc(a.name)}">Download</a></div>`;
+    }
+  }
+
+  let lastModal = null;
+  function reopenModal() { if (lastModal) lastModal(); }
+
   // ---------- Bookings ----------
   const BOOK_LABEL = { todo: "To do", booked: "Booked ✓", skip: "Not needed", optional: "Optional" };
   const bookingState = (b) => (S.bookingInfo && S.bookingInfo[b.id]) || {};
@@ -586,6 +758,7 @@
         ${b.when ? `<div class="tiny muted">${esc(b.when)}</div>` : ""}
         ${st === "todo" && b.deadline ? `<div class="tiny" style="color:var(--bad);font-weight:700">${esc(b.deadline)}</div>` : ""}
         ${st === "booked" && info.conf ? `<div class="tiny muted">Conf. ${esc(info.conf)}</div>` : ""}
+        ${(() => { const paid = sumYen(paidForBooking(b.id)); const n = attachmentsFor([b.id]).length; return paid || n ? `<div class="tiny muted">${paid ? `💴 ${yen(paid)} paid` : ""}${paid && n ? " · " : ""}${n ? `📎 ${n}` : ""}</div>` : ""; })()}
       </div>
       <span class="chip ${st === "booked" ? "booked" : st === "todo" ? "book" : ""}">${BOOK_LABEL[st] || st}</span>
       <span class="muted">›</span>
@@ -619,6 +792,12 @@
       ${msgEN ? `<div class="section-title" style="margin-top:14px">Message to send (if emailing / calling)</div>
         <div class="msg-box"><div class="small" id="msgEN">${esc(msgEN)}</div><button class="btn small" data-copy="msgEN">Copy English</button></div>
         <div class="msg-box"><div class="small" id="msgJP">${esc(msgJP)}</div><button class="btn small" data-copy="msgJP">Copy Japanese</button></div>` : ""}
+      <span data-reopen hidden></span>
+      <div class="section-title" style="margin-top:14px">🎫 Tickets & attachments</div>
+      ${attachmentsHtml(b.id)}
+      <div class="section-title" style="margin-top:14px">💴 Payments</div>
+      ${(() => { const pl = paidForBooking(b.id); return (pl.length ? pl.map(expRow).join("") + `<div class="small" style="margin-top:4px"><b>Total paid: ${yen(sumYen(pl))}</b></div>` : `<div class="tiny muted">Nothing recorded yet (deposits, prepaid tickets, the bill).</div>`); })()}
+      <button class="btn small" style="margin-top:6px" data-act="addpay" data-id="${b.id}">＋ Record payment</button>
       <div class="section-title" style="margin-top:14px">Status</div>
       <div class="segmented" id="stSeg">${["todo", "booked", "skip"].map((k) => `<button type="button" data-st="${k}" class="${(st === k || (k === "todo" && st === "optional")) ? "on" : ""}">${{ todo: "To do", booked: "Booked", skip: "Not needed" }[k]}</button>`).join("")}</div>
       <form class="form" id="bkForm">
@@ -629,6 +808,9 @@
         <button class="btn primary" type="submit">Save status</button>
         ${info.at ? `<div class="tiny muted">Last updated ${new Date(info.at).toLocaleString()}${PEOPLE[info.by] ? " by " + esc(PEOPLE[info.by]) : ""}</div>` : ""}
       </form>`, (el) => {
+      lastModal = () => bookingModal(id);
+      bindView(el);
+      loadThumbs(el);
       let chosen = st === "optional" ? "todo" : st;
       $$("#stSeg button", el).forEach((bt) => bt.onclick = () => {
         chosen = bt.dataset.st;
@@ -664,6 +846,16 @@
         const settled = T.bookings.filter(isSettled);
         return card(`📋 Bookings & reservations${todoCount ? ` <span class="chip book">${todoCount} to do</span>` : ""}`,
           `<div class="tiny muted" style="margin-bottom:4px">Tap any item for step-by-step booking instructions and links.</div>` + pending.map(bookingRow).join("") + (settled.length ? fold(`✓ Booked / not needed (${settled.length})`, settled.map(bookingRow).join("")) : ""), { open: todoCount > 0 });
+      })()}
+      ${(() => {
+        const all = Object.values(S.attachments || {});
+        const groups = {};
+        all.forEach((a) => (groups[a.ref] = groups[a.ref] || []).push(a));
+        const title = (ref) => { const b = T.bookings.find((x) => x.id === ref); if (b) return b.icon + " " + b.title; const f = findItem(ref); return f ? f.it.title : ref === "general" ? "📁 General documents" : "Other"; };
+        return card(`🎫 Tickets & documents${all.length ? ` <span class="chip">${all.length}</span>` : ""}`,
+          `<div class="tiny muted" style="margin-bottom:6px">QR codes, tickets and confirmations are saved on the phone for offline use. Add them from a booking, a stop, or here.</div>` +
+          Object.entries(groups).map(([ref, list]) => `<div class="small" style="margin-top:8px"><b>${esc(title(ref))}</b></div>` + list.map((a) => `<div class="att-row" data-act="viewatt" data-id="${a.id}">${a.type.startsWith("image/") ? `<img class="att-thumb" data-thumb="${a.id}" alt="" />` : `<span class="att-ico">${attIcon(a)}</span>`}<span class="grow small">${esc(a.name)}</span><span class="muted">›</span></div>`).join("")).join("") +
+          `<div class="small" style="margin-top:10px"><b>Add a general document</b></div>` + attachmentsHtml("general", ["__none__"]), { open: all.length > 0 });
       })()}
       ${card("💴 Budget & expenses", `<div class="small">Planned ≈ ${yen(grand)} for two (activities, transport, meals). Track real spending in the Money tab.</div><button class="btn small" style="margin-top:8px" data-tab-go="money">Open Money →</button>`)}
       ${card("🕌 Prayer times today", `${prayerBlock(japanToday() >= "2026-12-10" ? japanToday() : "2026-12-10", cityToday)}
@@ -706,7 +898,8 @@
   const usd = (n) => `$${Math.round(n / fx()).toLocaleString("en-US")}`;
   const expenseList = () => Object.values(S.expenses || {}).sort((a, b) => (b.date + (b.time || "") + b.at).localeCompare(a.date + (a.time || "") + a.at));
   const sumYen = (list) => list.reduce((s, e) => s + (Number(e.yen) || 0), 0);
-  const spentForItem = (id) => expenseList().filter((e) => e.itemId === id);
+  const spentForItem = (id, bookingIds = []) => expenseList().filter((e) => e.itemId === id || (e.bookingId && bookingIds.includes(e.bookingId)));
+  const paidForBooking = (bid) => expenseList().filter((e) => e.bookingId === bid);
   const whoName = (w) => (w === "shared" ? "Shared" : PEOPLE[w] || "—");
 
   function findItem(id) {
@@ -717,10 +910,11 @@
   function expRow(e) {
     const c = EXP_CATS[e.cat] || EXP_CATS.other;
     const link = e.itemId && findItem(e.itemId);
+    const bk = e.bookingId && T.bookings.find((b) => b.id === e.bookingId);
     return `<div class="exp-row" data-act="editexp" data-id="${e.id}">
       <div class="ico">${c[0]}</div>
       <div class="grow"><div class="small"><b>${esc(e.note || (link ? link.it.title : c[1]))}</b></div>
-        <div class="tiny muted">${fmtDate(e.date)} · ${esc(c[1])} · ${esc(whoName(e.paidBy))}${link && e.note ? " · " + esc(link.it.title) : ""}</div></div>
+        <div class="tiny muted">${fmtDate(e.date)} · ${esc(c[1])} · ${esc(whoName(e.paidBy))}${bk ? " · 🎫 " + esc(bk.title) : link && e.note ? " · " + esc(link.it.title) : ""}</div></div>
       <div class="amt">${yen(e.yen)}</div>
     </div>`;
   }
@@ -759,13 +953,15 @@
         <div class="row wrap" style="margin-top:8px"><button class="btn small" data-act="setfx">Save rate</button><button class="btn small" data-act="exportcsv">⬇️ Export CSV</button></div>`)}`;
   }
 
-  function expenseModal({ id, itemId, date } = {}) {
+  const bookingCat = (b) => (["🌆", "🎨"].includes(b.icon) ? "tickets" : b.icon === "🏨" ? "hotel" : b.icon === "✈️" ? "flight" : ["🚄", "🚆"].includes(b.icon) ? "transport" : "food");
+  function expenseModal({ id, itemId, date, bookingId, after } = {}) {
     const existing = id ? S.expenses[id] : null;
+    const bk = T.bookings.find((b) => b.id === (bookingId || (existing && existing.bookingId)));
     const link = itemId ? findItem(itemId) : existing && existing.itemId ? findItem(existing.itemId) : null;
     const e = existing || {
-      yen: "", cat: link ? KIND_TO_CAT[link.it.kind] || "other" : "food",
-      date: date || (link ? link.day.date : japanToday() >= "2026-12-09" && japanToday() <= "2026-12-20" ? japanToday() : "2026-12-10"),
-      paidBy: S.who || "shared", note: "", itemId: itemId || "",
+      yen: "", cat: bk ? bookingCat(bk) : link ? KIND_TO_CAT[link.it.kind] || "other" : "food",
+      date: date || (bk && bk.date) || (link ? link.day.date : japanToday() >= "2026-12-09" && japanToday() <= "2026-12-20" ? japanToday() : "2026-12-10"),
+      paidBy: S.who || "shared", note: bk ? bk.title : "", itemId: itemId || "", bookingId: bk ? bk.id : "",
     };
     const est = link && link.it.yen;
     const dayOpts = (d) => {
@@ -773,7 +969,7 @@
       return `<option value="">— not linked to a stop —</option>` + (day ? day.items.map((it) => `<option value="${it.id}" ${it.id === (e.itemId || "") ? "selected" : ""}>${esc(it.time || "")} ${esc(it.title)}</option>`).join("") : "");
     };
     openModal(`<h3>${existing ? "Edit expense" : "Add expense"}</h3>
-      ${link ? `<div class="small muted" style="margin-bottom:8px">For: <b>${esc(link.it.title)}</b>${est ? ` · plan estimate ≈ ${yen(est)}` : ""}</div>` : ""}
+      ${bk ? `<div class="small muted" style="margin-bottom:8px">Payment for: <b>${esc(bk.title)}</b></div>` : link ? `<div class="small muted" style="margin-bottom:8px">For: <b>${esc(link.it.title)}</b>${est ? ` · plan estimate ≈ ${yen(est)}` : ""}</div>` : ""}
       <form class="form" id="expForm">
         <div class="row">
           <label class="grow">Amount<input name="amount" type="number" inputmode="decimal" min="0" step="any" required value="${existing ? e.yen : ""}" placeholder="${est ? est : "e.g. 1800"}" /></label>
@@ -802,12 +998,13 @@
         S.expenses = S.expenses || {};
         S.expenses[eid] = {
           id: eid, yen: Math.round(f.cur.value === "USD" ? amt * fx() : amt), cat: f.cat.value, paidBy: f.paidBy.value,
-          date: f.date.value, itemId: f.itemId.value, note: f.note.value.trim(), at: existing ? existing.at : Date.now(),
+          date: f.date.value, itemId: f.itemId.value, bookingId: e.bookingId || "", note: f.note.value.trim(), at: existing ? existing.at : Date.now(),
         };
         touch("expenses." + eid); closeModal(); render(); toast("Expense saved", { undo: true });
+        if (after) after();
       };
       const del = $("#delExp", el);
-      if (del) del.onclick = () => { if (!confirm("Delete this expense?")) return; checkpoint(); delete S.expenses[existing.id]; touch("expenses." + existing.id); closeModal(); render(); toast("Expense deleted", { undo: true }); };
+      if (del) del.onclick = () => { if (!confirm("Delete this expense?")) return; checkpoint(); delete S.expenses[existing.id]; touch("expenses." + existing.id); closeModal(); render(); toast("Expense deleted", { undo: true }); if (after) after(); };
     });
   }
 
@@ -1073,6 +1270,8 @@
       render();
       const ns = $("#search"); ns.focus(); ns.setSelectionRange(pos, pos);
     });
+    $$("input[data-attach]", root).forEach((inp) => inp.addEventListener("change", () => { const f = inp.files[0]; inp.value = ""; addAttachment(inp.dataset.attach, f); }));
+    if ($("img[data-thumb]", root)) loadThumbs(root);
     const imp = $("#importFile", root);
     if (imp) imp.addEventListener("change", async () => {
       const f = imp.files[0]; if (!f) return;
@@ -1085,6 +1284,9 @@
     switch (act) {
       case "done": checkpoint(); S.done[id] = !S.done[id]; touch("done." + id); render(); toast(S.done[id] ? "Marked done" : "Unmarked", { undo: true }); break;
       case "booking": bookingModal(id); break;
+      case "addpay": expenseModal({ bookingId: id, after: () => bookingModal(id) }); break;
+      case "viewatt": viewAttachment(id); break;
+      case "addlink": addLinkModal(el.dataset.ref); break;
       case "editday": ui.editDay = el.dataset.day || null; render(); break;
       case "toggle": if (ui.open.has(id)) ui.open.delete(id); else ui.open.add(id); render(); break;
       case "swap": {
@@ -1146,7 +1348,7 @@
       case "share": share(); break;
       case "explore": ui.explore = el.dataset.val; ui.query = ""; render(); break;
       case "addexp": expenseModal({ itemId: el.dataset.item, date: el.dataset.date }); break;
-      case "editexp": expenseModal({ id }); break;
+      case "editexp": expenseModal({ id, after: $("#modalBody [data-reopen]") ? lastModal : null }); break;
       case "setfx": { const v = Number($("#fxInput").value); if (v > 0) { S.fx = v; save(); render(); toast("Rate saved"); } break; }
       case "exportcsv": exportCsv(); break;
       case "createsync": {
