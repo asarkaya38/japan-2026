@@ -220,6 +220,13 @@ details.fold.alerts > summary { color: #78350f; font-size: 13px; padding: 8px 12
 .exp-row .amt { font-weight: 700; white-space: nowrap; }
 .big-money { font-size: 32px; font-weight: 800; color: var(--ink); }
 .topbar .row { gap: 6px; }
+.toast { display: flex; align-items: center; gap: 10px; }
+.toast-btn { border: 0; background: #fbbf24; color: #111827; font-weight: 700; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+.booking-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px dashed var(--line); cursor: pointer; }
+.booking-row .ico { font-size: 20px; }
+.steps { margin: 6px 0 0; padding-left: 20px; }
+.steps li + li { margin-top: 4px; }
+.msg-box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 6px; display: grid; gap: 6px; justify-items: start; }
 .topbar .icon-btn { padding: 7px 10px; }
 
 .alt-box { background: #fbfaf7; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }

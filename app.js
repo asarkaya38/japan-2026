@@ -24,9 +24,10 @@
     syncedAt: null,
     expenses: {},
     fx: 150,
+    bookingInfo: {},
   });
   let S = loadState();
-  let ui = { tab: "today", planDay: null, foodCity: "all", foodType: "all", placesCity: "all", placesType: "all", query: "", nearMe: false, mapCity: "all", open: new Set(), explore: "food" };
+  let ui = { tab: "today", planDay: null, foodCity: "all", foodType: "all", placesCity: "all", placesType: "all", query: "", nearMe: false, mapCity: "all", open: new Set(), explore: "food", editDay: null };
   let myPos = null;
   let map = null;
 
@@ -54,7 +55,7 @@
 
   // ---------- Live sync (Firebase Realtime Database REST API) ----------
   const SYNC_KEY = "jp26-sync";
-  const SYNC_FIELDS = ["days", "addedPlaces", "meta", "done", "checks", "bookings", "expenses"];
+  const SYNC_FIELDS = ["days", "addedPlaces", "meta", "done", "checks", "bookings", "expenses", "bookingInfo"];
   const Sync = (() => {
     let cfg = null;
     try { cfg = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch (e) { cfg = null; }
@@ -157,6 +158,22 @@
       },
     };
   })();
+  // Undo: snapshot synced data before a change; Undo restores it (and syncs the restore).
+  const undoStack = [];
+  function checkpoint() {
+    undoStack.push(clone(Object.fromEntries(SYNC_FIELDS.map((f) => [f, S[f] ?? null]))));
+    if (undoStack.length > 20) undoStack.shift();
+  }
+  function undo() {
+    const snap = undoStack.pop();
+    if (!snap) return;
+    SYNC_FIELDS.forEach((f) => {
+      if (JSON.stringify(S[f] ?? null) !== JSON.stringify(snap[f])) { S[f] = snap[f] ?? defaultState()[f]; touch(f); }
+    });
+    render();
+    toast("Undone");
+  }
+
   function safeRender() {
     if (!$("#modal").classList.contains("hidden") || document.activeElement?.id === "search") { safeRender.pending = true; return; }
     render();
@@ -208,12 +225,13 @@
     return 2 * R * Math.asin(Math.sqrt(x));
   }
   const fmtDist = (km) => (km == null ? "" : km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0)} km`);
-  function toast(msg) {
+  function toast(msg, opts = {}) {
     const t = $("#toast");
-    t.textContent = msg;
+    t.innerHTML = esc(msg) + (opts.undo ? ` <button class="toast-btn" id="toastUndo">Undo</button>` : "");
     t.classList.remove("hidden");
+    if (opts.undo) $("#toastUndo").onclick = () => { t.classList.add("hidden"); undo(); };
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => t.classList.add("hidden"), 2200);
+    toast._t = setTimeout(() => t.classList.add("hidden"), opts.undo ? 6000 : 2200);
   }
   function openModal(html, onMount) {
     $("#modalBody").innerHTML = html;
@@ -319,6 +337,7 @@
 
   const baseItems = Object.fromEntries(T.days.flatMap((d) => d.items || []).map((i) => [i.id, i]));
   function itemHtml(day, it, idx, editable) {
+    const editing = editable && ui.editDay === day.id;
     const base = baseItems[it.id];
     if (base && it.title === base.title) {
       if (!it.alt && base.alt) it.alt = clone(base.alt);
@@ -349,20 +368,21 @@
         ${it.cost || spentList.length ? `<div class="tiny muted" style="margin-top:6px">💴 ${it.cost ? `est. ${esc(it.cost)}` : ""}${spentList.length ? `${it.cost ? " · " : ""}spent ${spentList.map((e) => `<a href="#" data-act="editexp" data-id="${e.id}">${yen(e.yen)}</a>`).join(" + ")}` : ""}</div>` : ""}
         ${links.length ? `<div class="row wrap" style="margin-top:8px">${links.join("")}</div>` : ""}
         ${alts.length ? `<div class="alt-box"><h4>Alternatives</h4>${alts.map((a, ai) => altHtml(day, idx, a, ai, editable)).join("")}</div>` : ""}
-        ${editable ? `<div class="edit-tools">
-          <button data-act="up" data-day="${day.id}" data-idx="${idx}">↑ Earlier</button>
-          <button data-act="down" data-day="${day.id}" data-idx="${idx}">↓ Later</button>
-          <button data-act="edit" data-day="${day.id}" data-idx="${idx}">✎ Edit</button>
-          <button data-act="addexp" data-item="${it.id}">💴 Expense</button>
-        </div>` : ""}
+        <div class="edit-tools"><button data-act="addexp" data-item="${it.id}">💴 Expense</button></div>
       </div>`;
     }
+    const tools = editing ? `<div class="edit-tools">
+          <button data-act="up" data-day="${day.id}" data-idx="${idx}">↑ Earlier</button>
+          <button data-act="down" data-day="${day.id}" data-idx="${idx}">↓ Later</button>
+          <button data-act="edit" data-day="${day.id}" data-idx="${idx}">✎ Edit / delete</button>
+        </div>` : "";
     return `<li class="tl-item ${done ? "done" : ""} ${it.optional ? "optional" : ""} ${open ? "open" : ""}">
       <div class="tl-time">${esc(it.time || "")}</div>
       <div class="tl-main" ${hasMore ? `data-act="toggle" data-id="${it.id}"` : ""}>
         <div class="tl-title"><span class="kind">${icon}</span>${esc(it.title)}${hasMore ? `<span class="chev-s">${open ? "▴" : "▾"}</span>` : ""}</div>
         ${tags.length && !open ? `<div class="tl-tags">${tags.join("")}</div>` : ""}
         ${body}
+        ${tools}
       </div>
       <div class="tl-actions">
         <button class="check ${done ? "on" : ""}" data-act="done" data-id="${it.id}" aria-label="Mark done">${done ? "✓" : ""}</button>
@@ -402,7 +422,10 @@
       ${day.summary ? `<div class="day-summary" style="margin-top:8px">${esc(day.summary)}</div>` : ""}
       ${(day.alerts || []).length ? fold(`⚠️ ${day.alerts.length === 1 ? "1 heads-up" : day.alerts.length + " heads-ups"} for this day`, day.alerts.map((a) => `<div class="callout ${a.type || "warn"}">${a.html}</div>`).join(""), { cls: "alerts" }) : ""}
       <ul class="timeline">${(day.items || []).map((it, i) => itemHtml(day, it, i, editable)).join("")}</ul>
-      ${editable ? `<div class="row wrap" style="margin-top:4px"><button class="btn small" data-act="add" data-day="${day.id}">＋ Add stop</button><button class="btn small ghost" data-act="copyday" data-day="${day.id}">Copy as text</button></div>` : ""}
+      ${editable ? (ui.editDay === day.id
+        ? `<div class="callout info small" style="margin-top:6px">Editing this day: use ↑ ↓ to reorder, ✎ to edit or delete. Every change can be undone.</div>
+           <div class="row wrap"><button class="btn small" data-act="add" data-day="${day.id}">＋ Add stop</button><button class="btn small primary" data-act="editday" data-day="">✓ Done editing</button></div>`
+        : `<div class="row wrap" style="margin-top:4px"><button class="btn small ghost" data-act="editday" data-day="${day.id}">✎ Edit this day</button><button class="btn small ghost" data-act="copyday" data-day="${day.id}">Copy as text</button></div>`) : ""}
       <div class="folds">
         ${foodPicksHtml(day)}
         ${(day.alts || []).length ? fold("💡 Ideas & backups", day.alts.map((a) => `<h4>${esc(a.title)}</h4><ul>${a.items.map((x) => `<li>${x}</li>`).join("")}</ul>`).join("")) : ""}
@@ -418,14 +441,14 @@
       const start = new Date("2026-12-09T10:45:00-08:00");
       const diff = Math.max(0, start - new Date());
       const d = Math.floor(diff / 86400000), h = Math.floor((diff % 86400000) / 3600000);
-      const todos = T.bookings.filter((b) => (S.bookings[b.id] || b.status) === "todo");
+      const todos = T.bookings.filter((b) => bstatus(b) === "todo");
       return `<div class="card hero">
           <div class="muted small">Wheels up from SFO in</div>
           <div class="countdown">${d} days ${h} h</div>
           <div class="small">UA flight Dec 9 · 10:45 AM → Narita Dec 10</div>
         </div>
         ${todos.length ? `<div class="section-title">To book before you fly (${todos.length})</div>
-          <div class="card">${todos.slice(0, 5).map((b) => `<div class="row between" style="padding:6px 0;border-top:1px dashed var(--line)"><span class="grow small">${b.icon} <b>${esc(b.title)}</b>${b.when ? `<br><span class="muted">${esc(b.when)}</span>` : ""}</span>${b.deadline ? `<span class="chip book">${esc(b.deadline)}</span>` : ""}</div>`).join("")}
+          <div class="card">${todos.slice(0, 5).map(bookingRow).join("")}
           <button class="btn small" data-tab-go="info" style="margin-top:8px">${todos.length > 5 ? `All ${todos.length} bookings →` : "Booking details →"}</button></div>` : ""}
         <div class="section-title">The trip at a glance</div>
         <div class="card">${ds.map((d, k) => `<div class="row between" style="padding:6px 0;border-top:${k ? "1px dashed var(--line)" : "0"}">
@@ -547,17 +570,84 @@
     setTimeout(() => map && map.invalidateSize(), 100);
   }
 
+  // ---------- Bookings ----------
+  const BOOK_LABEL = { todo: "To do", booked: "Booked ✓", skip: "Not needed", optional: "Optional" };
+  const bookingState = (b) => (S.bookingInfo && S.bookingInfo[b.id]) || {};
+  const bstatus = (b) => bookingState(b).status || b.status;
+  const isSettled = (b) => ["booked", "skip"].includes(bstatus(b));
+
   function bookingRow(b) {
-    const st = S.bookings[b.id] || b.status;
-    const label = { booked: "Booked", todo: "To do", decide: "Decide", optional: "Optional", done: "Done" }[st] || st;
-    return `<div class="booking" style="padding:8px 0;border-top:1px dashed var(--line)">
+    const st = bstatus(b);
+    const info = bookingState(b);
+    return `<div class="booking-row" data-act="booking" data-id="${b.id}">
       <div class="ico">${b.icon}</div>
-      <div><div class="row between"><b class="grow">${esc(b.title)}</b><button class="chip ${st === "booked" || st === "done" ? "booked" : st === "todo" ? "book" : ""}" data-act="bookstatus" data-id="${b.id}" style="border:0">${label} ▾</button></div>
-        ${b.when ? `<div class="small"><b>${esc(b.when)}</b></div>` : ""}
-        <div class="small muted">${b.details}</div>
-        ${b.deadline ? `<div class="tiny" style="color:var(--bad);font-weight:700">Deadline: ${esc(b.deadline)}</div>` : ""}
-        ${b.url ? `<a class="small" href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.urlLabel || "Open")} →</a>` : ""}
-      </div></div>`;
+      <div class="grow">
+        <div class="small"><b>${esc(b.title)}</b></div>
+        ${b.when ? `<div class="tiny muted">${esc(b.when)}</div>` : ""}
+        ${st === "todo" && b.deadline ? `<div class="tiny" style="color:var(--bad);font-weight:700">${esc(b.deadline)}</div>` : ""}
+        ${st === "booked" && info.conf ? `<div class="tiny muted">Conf. ${esc(info.conf)}</div>` : ""}
+      </div>
+      <span class="chip ${st === "booked" ? "booked" : st === "todo" ? "book" : ""}">${BOOK_LABEL[st] || st}</span>
+      <span class="muted">›</span>
+    </div>`;
+  }
+
+  function bookingModal(id) {
+    const b = T.bookings.find((x) => x.id === id);
+    if (!b) return;
+    const info = bookingState(b);
+    const st = bstatus(b);
+    const p = place(b.place);
+    const name = PEOPLE[S.who] || PEOPLE.me;
+    const dateEN = b.date ? fmtDate(b.date, { weekday: "long", month: "long", day: "numeric" }) : "";
+    const dateJP = b.date ? `${Number(b.date.slice(5, 7))}月${Number(b.date.slice(8))}日` : "";
+    const msgEN = b.date ? `Hello! I would like to reserve a table for 2 people on ${dateEN}, 2026 at ${b.time}, under the name ${name}. ${b.ask || ""} Thank you very much!`.replace(/\s+/g, " ") : "";
+    const msgJP = b.date ? `こんにちは。2026年${dateJP} ${b.time}から2名で予約をお願いします。名前は${name}です。${b.askJP || ""}よろしくお願いいたします。` : "";
+    const btn = (h, i) => {
+      const cls = `btn small ${i === 0 ? "primary" : ""}`;
+      if (h.kind === "tel") return `<a class="${cls}" href="tel:${h.tel}">📞 ${esc(h.label)}</a>`;
+      if (h.kind === "email") return `<a class="${cls}" href="mailto:${h.email}?subject=${encodeURIComponent(`Reservation request: ${dateEN} ${b.time || ""}, 2 people`)}&body=${encodeURIComponent(`${msgEN}\n\n${msgJP}`)}">✉️ ${esc(h.label)}</a>`;
+      if (h.kind === "wa") return `<a class="${cls}" href="https://wa.me/${h.wa}?text=${encodeURIComponent(msgEN)}" target="_blank" rel="noopener">💬 ${esc(h.label)}</a>`;
+      return `<a class="${cls}" href="${esc(h.url)}" target="_blank" rel="noopener">${h.kind === "online" ? "🗓️ " : "🔗 "}${esc(h.label)}</a>`;
+    };
+    openModal(`<h3>${b.icon} ${esc(b.title)}</h3>
+      ${b.when ? `<div class="small"><b>${esc(b.when)}</b></div>` : ""}
+      ${b.deadline && st === "todo" ? `<div class="tiny" style="color:var(--bad);font-weight:700;margin-top:2px">${esc(b.deadline)}</div>` : ""}
+      ${b.details ? `<p class="small" style="margin:8px 0">${b.details}</p>` : ""}
+      ${(b.steps || []).length ? `<div class="section-title" style="margin-top:12px">How to book</div><ol class="small steps">${b.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+      ${(b.how || []).length || p ? `<div class="row wrap" style="margin-top:8px">${(b.how || []).map(btn).join("")}${p ? `<a class="btn small" href="${mapsUrl(p)}" target="_blank" rel="noopener">📍 Google Maps</a>` : ""}</div>` : ""}
+      ${msgEN ? `<div class="section-title" style="margin-top:14px">Message to send (if emailing / calling)</div>
+        <div class="msg-box"><div class="small" id="msgEN">${esc(msgEN)}</div><button class="btn small" data-copy="msgEN">Copy English</button></div>
+        <div class="msg-box"><div class="small" id="msgJP">${esc(msgJP)}</div><button class="btn small" data-copy="msgJP">Copy Japanese</button></div>` : ""}
+      <div class="section-title" style="margin-top:14px">Status</div>
+      <div class="segmented" id="stSeg">${["todo", "booked", "skip"].map((k) => `<button type="button" data-st="${k}" class="${(st === k || (k === "todo" && st === "optional")) ? "on" : ""}">${{ todo: "To do", booked: "Booked", skip: "Not needed" }[k]}</button>`).join("")}</div>
+      <form class="form" id="bkForm">
+        <div id="bookedFields" style="${st === "booked" ? "" : "display:none"}">
+          <label>Confirmation # / reference (optional)<input name="conf" value="${esc(info.conf || "")}" /></label>
+          <label style="margin-top:8px">Note (optional)<input name="note" value="${esc(info.note || "")}" placeholder="e.g. paid deposit, window table" /></label>
+        </div>
+        <button class="btn primary" type="submit">Save status</button>
+        ${info.at ? `<div class="tiny muted">Last updated ${new Date(info.at).toLocaleString()}${PEOPLE[info.by] ? " by " + esc(PEOPLE[info.by]) : ""}</div>` : ""}
+      </form>`, (el) => {
+      let chosen = st === "optional" ? "todo" : st;
+      $$("#stSeg button", el).forEach((bt) => bt.onclick = () => {
+        chosen = bt.dataset.st;
+        $$("#stSeg button", el).forEach((x) => x.classList.toggle("on", x === bt));
+        $("#bookedFields", el).style.display = chosen === "booked" ? "" : "none";
+      });
+      $$("[data-copy]", el).forEach((bt) => bt.onclick = () => {
+        navigator.clipboard.writeText($("#" + bt.dataset.copy, el).textContent).then(() => toast("Copied"), () => toast("Couldn't copy"));
+      });
+      $("#bkForm", el).onsubmit = (e) => {
+        e.preventDefault();
+        if (chosen === st && chosen !== "booked") { closeModal(); return; }
+        checkpoint();
+        S.bookingInfo = S.bookingInfo || {};
+        S.bookingInfo[b.id] = { status: chosen, conf: chosen === "booked" ? e.target.conf.value.trim() : "", note: chosen === "booked" ? e.target.note.value.trim() : "", at: Date.now(), by: S.who || "" };
+        touch("bookingInfo." + b.id); closeModal(); render();
+        toast(`Marked “${{ todo: "To do", booked: "Booked", skip: "Not needed" }[chosen]}”`, { undo: true });
+      };
+    });
   }
 
   function renderInfo() {
@@ -566,15 +656,14 @@
     const cityToday = (() => { const i = currentDayIndex(); const d = days()[Math.max(i, 1)]; return d.prayerCity || d.base || d.city; })();
     const totals = days().map((d) => [d, dayTotal(d)]).filter(([, t]) => t);
     const grand = totals.reduce((s, [, t]) => s + t, 0);
-    const todoCount = T.bookings.filter((b) => (S.bookings[b.id] || b.status) === "todo").length;
+    const todoCount = T.bookings.filter((b) => bstatus(b) === "todo").length;
     const card = (title, inner, opts) => fold(title, inner, Object.assign({ cls: "card" }, opts));
     return `<h2>Trip info</h2>
       ${(() => {
-        const st = (b) => S.bookings[b.id] || b.status;
-        const pending = T.bookings.filter((b) => !["booked", "done"].includes(st(b)));
-        const settled = T.bookings.filter((b) => ["booked", "done"].includes(st(b)));
+        const pending = T.bookings.filter((b) => !isSettled(b));
+        const settled = T.bookings.filter(isSettled);
         return card(`📋 Bookings & reservations${todoCount ? ` <span class="chip book">${todoCount} to do</span>` : ""}`,
-          pending.map(bookingRow).join("") + (settled.length ? fold(`✓ Already booked (${settled.length})`, settled.map(bookingRow).join("")) : ""), { open: todoCount > 0 });
+          `<div class="tiny muted" style="margin-bottom:4px">Tap any item for step-by-step booking instructions and links.</div>` + pending.map(bookingRow).join("") + (settled.length ? fold(`✓ Booked / not needed (${settled.length})`, settled.map(bookingRow).join("")) : ""), { open: todoCount > 0 });
       })()}
       ${card("💴 Budget & expenses", `<div class="small">Planned ≈ ${yen(grand)} for two (activities, transport, meals). Track real spending in the Money tab.</div><button class="btn small" style="margin-top:8px" data-tab-go="money">Open Money →</button>`)}
       ${card("🕌 Prayer times today", `${prayerBlock(japanToday() >= "2026-12-10" ? japanToday() : "2026-12-10", cityToday)}
@@ -708,16 +797,17 @@
         ev.preventDefault();
         const amt = Number(f.amount.value);
         if (!(amt >= 0)) return;
+        checkpoint();
         const eid = existing ? existing.id : uid();
         S.expenses = S.expenses || {};
         S.expenses[eid] = {
           id: eid, yen: Math.round(f.cur.value === "USD" ? amt * fx() : amt), cat: f.cat.value, paidBy: f.paidBy.value,
           date: f.date.value, itemId: f.itemId.value, note: f.note.value.trim(), at: existing ? existing.at : Date.now(),
         };
-        touch("expenses." + eid); closeModal(); render(); toast("Expense saved");
+        touch("expenses." + eid); closeModal(); render(); toast("Expense saved", { undo: true });
       };
       const del = $("#delExp", el);
-      if (del) del.onclick = () => { if (!confirm("Delete this expense?")) return; delete S.expenses[existing.id]; touch("expenses." + existing.id); closeModal(); render(); toast("Deleted"); };
+      if (del) del.onclick = () => { if (!confirm("Delete this expense?")) return; checkpoint(); delete S.expenses[existing.id]; touch("expenses." + existing.id); closeModal(); render(); toast("Expense deleted", { undo: true }); };
     });
   }
 
@@ -820,21 +910,22 @@
       $("#itemForm", el).onsubmit = (e) => {
         e.preventDefault();
         const f = e.target;
+        checkpoint();
         const eds = editableDays();
         const srcDay = eds.find((d) => d.id === day.id);
         const target = eds.find((d) => d.id === f.day.value);
         const data = { id: (idx != null && it.id) || uid(), time: f.time.value, title: f.title.value.trim(), place: f.place.value, notes: f.notes.value.trim(), kind: f.kind.value, optional: f.optional.checked };
         if (idx != null) {
           const old = srcDay.items[idx];
-          data.link = old.link; data.linkLabel = old.linkLabel;
+          ["link", "linkLabel", "alt", "altWhy", "cost", "yen"].forEach((k) => { if (old[k] !== undefined) data[k] = old[k]; });
           srcDay.items.splice(idx, 1);
         }
         target.items.push(data);
         target.items.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
-        touch("days"); closeModal(); ui.planDay = target.id; render(); toast("Saved");
+        touch("days"); closeModal(); ui.planDay = target.id; render(); toast("Saved", { undo: true });
       };
       const del = $("#delItem", el);
-      if (del) del.onclick = () => { if (!confirm("Delete this stop?")) return; editableDays().find((d) => d.id === day.id).items.splice(idx, 1); touch("days"); closeModal(); render(); toast("Deleted"); };
+      if (del) del.onclick = () => { if (!confirm("Delete this stop?")) return; checkpoint(); editableDays().find((d) => d.id === day.id).items.splice(idx, 1); touch("days"); closeModal(); render(); toast("Stop deleted", { undo: true }); };
     });
   }
 
@@ -992,7 +1083,9 @@
   function handle(act, el) {
     const id = el.dataset.id;
     switch (act) {
-      case "done": S.done[id] = !S.done[id]; touch("done." + id); render(); break;
+      case "done": checkpoint(); S.done[id] = !S.done[id]; touch("done." + id); render(); toast(S.done[id] ? "Marked done" : "Unmarked", { undo: true }); break;
+      case "booking": bookingModal(id); break;
+      case "editday": ui.editDay = el.dataset.day || null; render(); break;
       case "toggle": if (ui.open.has(id)) ui.open.delete(id); else ui.open.add(id); render(); break;
       case "swap": {
         const d = editableDays().find((x) => x.id === el.dataset.day);
@@ -1000,6 +1093,9 @@
         const ai = Number(el.dataset.alt);
         const a = it.alt[ai];
         const ap = place(a.place);
+        const newTitle = a.title || (ap ? ap.name : "");
+        if (!confirm(`Use “${newTitle}” instead of “${it.title}”?`)) return;
+        checkpoint();
         const outgoing = { title: it.title, place: it.place, why: it.altWhy || "Original plan", notes: it.notes, cost: it.cost, yen: it.yen, kind: it.kind };
         it.altWhy = a.why === "Original plan" ? undefined : a.why;
         it.title = a.title || (ap ? ap.name : it.title);
@@ -1008,16 +1104,18 @@
         it.cost = a.cost; it.yen = a.yen;
         it.kind = a.kind || (ap ? (isFood(ap) ? "food" : isTreat(ap) ? "coffee" : "sight") : it.kind);
         it.alt[ai] = outgoing;
-        touch("days"); render(); toast("Swapped. Tap ⇄ Swap again to undo.");
+        touch("days"); render(); toast("Swapped", { undo: true });
         break;
       }
       case "pickday": ui.planDay = el.dataset.day; ui.tab = "plan"; render(); window.scrollTo(0, 0); break;
       case "up": case "down": {
-        const d = editableDays().find((x) => x.id === el.dataset.day);
         const i = Number(el.dataset.idx), j = act === "up" ? i - 1 : i + 1;
-        if (j < 0 || j >= d.items.length) return;
+        const len = days().find((x) => x.id === el.dataset.day).items.length;
+        if (j < 0 || j >= len) return;
+        checkpoint();
+        const d = editableDays().find((x) => x.id === el.dataset.day);
         [d.items[i], d.items[j]] = [d.items[j], d.items[i]];
-        touch("days"); render(); break;
+        touch("days"); render(); toast("Moved", { undo: true }); break;
       }
       case "edit": itemModal(el.dataset.day, Number(el.dataset.idx)); break;
       case "add": itemModal(el.dataset.day, null); break;
@@ -1037,20 +1135,13 @@
       case "locate-decide": locate(() => decideModal()); break;
       case "check": S.checks[id] = el.checked; touch("checks." + id); break;
       case "hanafi": S.asrHanafi = el.checked; save(); render(); break;
-      case "bookstatus": {
-        const order = ["todo", "booked", "decide", "optional", "done"];
-        const b = T.bookings.find((x) => x.id === id);
-        const cur = S.bookings[id] || b.status;
-        S.bookings[id] = order[(order.indexOf(cur) + 1) % order.length];
-        touch("bookings." + id); render(); break;
-      }
       case "copyday": {
         const d = days().find((x) => x.id === el.dataset.day);
         const txt = `${fmtDate(d.date)} · ${d.title}\n` + d.items.map((it) => `${it.time || "--:--"}  ${it.title}${it.notes ? " (" + it.notes.split("\n")[0] + ")" : ""}`).join("\n");
         navigator.clipboard.writeText(txt).then(() => toast("Day copied"), () => toast("Couldn't copy"));
         break;
       }
-      case "resetdays": if (confirm(`Discard itinerary edits and restore the original plan? (Also resets it for ${other()} if you sync.)`)) { S.days = null; touch("days"); render(); } break;
+      case "resetdays": if (confirm(`Discard itinerary edits and restore the original plan? (Also resets it for ${other()} if you sync.)`)) { checkpoint(); S.days = null; touch("days"); render(); toast("Itinerary restored", { undo: true }); } break;
       case "resetall": if (confirm("Reset this device? Edits, checkmarks and notes are cleared here (a synced plan reloads from the cloud).")) { S = defaultState(); save(); render(); Sync.now(); } break;
       case "share": share(); break;
       case "explore": ui.explore = el.dataset.val; ui.query = ""; render(); break;
@@ -1129,11 +1220,26 @@
     });
   }
 
-  if (S.base !== T.version && S.days) {
-    setTimeout(() => toast("A newer plan exists. Reset itinerary in Plan to get it."), 800);
+  function checkPlanUpdate() {
+    const LV = "jp26-lastver";
+    const last = localStorage.getItem(LV);
+    localStorage.setItem(LV, T.version);
+    if (S.days && S.base !== T.version) {
+      openModal(`<h3>✨ The plan was updated</h3>
+        <p class="small">This phone has its own edited copy of the itinerary, so it isn't showing the latest version (new times, booking info, alternatives).</p>
+        <p class="small muted">Loading the update keeps your checkmarks, notes, favorites, expenses and booking statuses. Only itinerary edits (reordered, swapped or added stops) are replaced.</p>
+        <div class="row wrap"><button class="btn primary" id="loadNew">Load updated plan</button><button class="btn" id="keepMine">Keep my version</button></div>`, (el) => {
+        $("#loadNew", el).onclick = () => { checkpoint(); S.days = null; touch("days"); closeModal(); render(); toast("Updated plan loaded", { undo: true }); };
+        $("#keepMine", el).onclick = () => { S.base = T.version; save(); closeModal(); };
+      });
+      return true;
+    }
+    if (last && last !== T.version) setTimeout(() => toast("✨ App updated to the latest version"), 900);
+    return false;
   }
+
   render();
   Sync.start();
-  checkImportHash().then(askWho);
+  checkImportHash().then(() => { if (!S.who) askWho(); else checkPlanUpdate(); });
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

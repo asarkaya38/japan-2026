@@ -48,7 +48,7 @@
     P("k-goodman", "Goodman Roaster Kyoto", "kyoto", "coffee", { area: "Kyoto Station north", addr: "115-2 Yadacho, Shimogyo Ward", lat: 35.00244, lng: 135.75567, savedBy: ["wife"], notes: "Coffee roaster ~5 min walk from your hotel. Easy morning coffee." }),
 
     // ---------- KYOTO: halal food ----------
-    P("k-omakase", "Kyoto Omakase Sushi & Wagyu Halal Gion", "kyoto", "sushi", { area: "Gion", addr: "135 Tominagacho, Higashiyama Ward", lat: 35.00439, lng: 135.77380, savedBy: ["me", "wife"], halal: "friendly", booking: "required", price: "~¥15,000–30,000 pp", notes: "You BOTH saved this. Halal omakase sushi + wagyu in Gion: your 'special dinner' in Kyoto (planned Sun Dec 13). Book ASAP (small counter).", halalNote: "Advertises halal; certifier not confirmed. Ask about certification, soy sauce/vinegar (alcohol) and whether alcohol is served when booking." }),
+    P("k-omakase", "Kyoto Omakase Sushi & Wagyu Halal Gion", "kyoto", "sushi", { area: "Gion", addr: "135 Tominagacho, Higashiyama Ward", lat: 35.00439, lng: 135.77380, savedBy: ["me", "wife"], halal: "friendly", booking: "required", price: "Entry course ¥43,780 pp incl. tax", notes: "You BOTH saved this. Omakase sushi + wagyu in Gion, planned as your special Kyoto dinner (Sun Dec 13). Pricey: the entry course is ¥43,780 pp.", halalNote: "Describes itself as Muslim-friendly / no pork, not halal-certified. Ask for no alcohol (mirin/sake) in your food." }),
     P("k-ayam", "Ayam-ya Halal Ramen & Rice Bowl Kyoto", "kyoto", "ramen", { area: "Shijō Ōmiya", addr: "470 Kannondocho, Nakagyo Ward", lat: 35.00433, lng: 135.75738, savedBy: ["me", "wife"], halal: "muslim", price: "~¥1,200–1,800", notes: "Halal chicken ramen, ~10 min walk from Yukari. Easy dinner on arrival night or any tired evening.", halalNote: "No official page found in 2026. Check recent Google reviews/hours before going. Backup: Honolu Premier Kyoto Station South." }),
     P("k-honolu", "Halal Ramen Honolu Premier · Kyoto Gion", "kyoto", "ramen", { area: "Kawaramachi · Pontochō", addr: "126 Saitocho, Shimogyo Ward", lat: 35.00305, lng: 135.77066, savedBy: ["me"], halal: "certified", price: "~¥1,300–2,000", notes: "Halal ramen near Shijō-Kawaramachi, by the Kamogawa river. Good Gion-area lunch/dinner without booking." }),
 
@@ -153,13 +153,13 @@
 
     // ---------- Verified halal additions (research Dec 2, 2026) ----------
     // Kyoto
-    P("k-sudaku", "Halal A5 Wagyu Yakiniku Sudaku Kyoto", "kyoto", "wagyu", { area: "Marutamachi (near Imperial Park & Kyoto Mosque)", addr: "355-4 Haruobicho, Marutamachi-dori, Kamigyo Ward", lat: 35.018, lng: 135.757, savedBy: ["suggested"], halal: "certified", booking: "recommended", price: "Set from ¥5,499 · ~¥5,000–10,000", hours: "12:00–22:30", bookingHow: "Tabelog or 070-1489-5774", notes: "Kyoto Halal Council certified halal menu (beer is served). Planned for lunch after Jumu'ah on Fri Dec 11." }),
+    P("k-sudaku", "Halal A5 Wagyu Yakiniku Sudaku Kyoto", "kyoto", "wagyu", { area: "Marutamachi (near Imperial Park & Kyoto Mosque)", addr: "355-4 Haruobicho, Marutamachi-dori, Kamigyo Ward", lat: 35.018, lng: 135.757, savedBy: ["suggested"], halal: "certified", booking: "recommended", price: "Set from ¥5,499 · ~¥5,000–10,000", hours: "12:00–22:30", bookingHow: "English Tabelog (online)", bookUrl: "https://tabelog.com/en/kyoto/A2601/A260202/26043771/", notes: "Kyoto Halal Council certified halal menu (beer is served). Planned for lunch after Jumu'ah on Fri Dec 11." }),
     P("k-sudaku-teppan", "Kobe Beef Gion Sudaku Teppan", "kyoto", "wagyu", { area: "Gion (near Yasaka Shrine)", addr: "Vendome Gion 1F-D, 325 Gionmachi-Kitagawa, Higashiyama Ward", lat: 35.004, lng: 135.777, savedBy: ["suggested"], halal: "certified", booking: "recommended", price: "Steaks ~¥6,000–17,000", hours: "11:00–15:00, 17:00–22:00", bookingHow: "TableCheck or 080-6339-2264", notes: "Kobe beef teppanyaki in Gion, on the Kyoto Halal Council client list (serves alcohol). Alternative to the omakase dinner, or a Gion lunch." }),
-    P("k-halra", "Wagyu Sukiyaki HALRA Kyoto", "kyoto", "wagyu", { area: "Kiyamachi · Shijō", addr: "Merge Kiyamachi 1F, 218-2 Nabeyacho, Nakagyo Ward", lat: 35.005, lng: 135.770, savedBy: ["suggested"], halal: "certified", booking: "required", price: "~¥8,000–11,000", bookingHow: "TableCheck (tablecheck.com/en/wagyu-kyoto) or 075-600-9892", bookUrl: "https://www.tablecheck.com/en/wagyu-kyoto", notes: "Halal wagyu sukiyaki with a dedicated kitchen and no alcohol. Planned for dinner after the Nara day (Mon Dec 14)." }),
-    P("k-tankuma", "Honke Tankuma Honten (HALAL KAISEKI)", "kyoto", "food", { area: "Kiyamachi · Bukkōji", addr: "168 Izumiyacho, Kiyamachi-dori Bukkoji-sagaru, Shimogyo Ward", lat: 35.0012, lng: 135.7703, savedBy: ["suggested"], halal: "certified", booking: "required", price: "¥22,000 / ¥33,000 courses + 15% service", hours: "Mon–Sat 17:00–22:00 (last order 19:30) · closed Sun & Dec 14", bookingHow: "050-3628-1645: ask for the HALAL kaiseki when booking", notes: "Michelin-listed Kyoto ryotei with a Kyoto Halal Council certified halal kaiseki menu (no pork, no alcohol; alcohol served to other guests). Your traditional kaiseki experience, planned for Sat Dec 12." }),
+    P("k-halra", "Wagyu Sukiyaki HALRA Kyoto", "kyoto", "wagyu", { area: "Kiyamachi · Shijō", addr: "Merge Kiyamachi 1F, 218-2 Nabeyacho, Nakagyo Ward", lat: 35.005, lng: 135.770, savedBy: ["suggested"], halal: "muslim", booking: "recommended", price: "Sets ¥8,000–11,000", bookingHow: "TableCheck or 075-600-9892 (walk-ins OK)", bookUrl: "https://www.tablecheck.com/en/wagyu-kyoto/reserve/message", notes: "All-halal wagyu sukiyaki, dedicated kitchen, no alcohol (certification in progress). Planned for dinner after the Nara day (Mon Dec 14)." }),
+    P("k-tankuma", "Honke Tankuma Honten (HALAL KAISEKI)", "kyoto", "food", { area: "Kiyamachi · Bukkōji", addr: "168 Izumiyacho, Kiyamachi-dori Bukkoji-sagaru, Shimogyo Ward", lat: 35.0012, lng: 135.7703, savedBy: ["suggested"], halal: "certified", booking: "required", price: "Halal courses ¥33,000 pp + 15% service", hours: "Mon–Sat 17:00–22:00 (last order 19:30) · closed Sun & Dec 14", bookingHow: "TableCheck (prepaid); choose a HALAL menu", bookUrl: "https://www.tablecheck.com/en/shops/tankuma/reserve", notes: "Michelin-listed Kyoto ryotei with a Kyoto Halal Council certified halal kaiseki menu (no pork, no alcohol; alcohol served to other guests). Your traditional kaiseki experience, planned for Sat Dec 12." }),
     P("k-honolu-stn", "Honolu Premier · Kyoto Station South", "kyoto", "ramen", { area: "Kyoto Station (Hachijō side)", addr: "18-6 Higashikujo Higashi-Iwamotocho, Minami Ward", lat: 34.982, lng: 135.762, savedBy: ["suggested"], halal: "certified", price: "~¥1,000–3,000", hours: "10:00–22:00", notes: "Halal ramen + wagyu, 8 min from Kyoto Station's south exit. Has a small prayer room with wudu (for diners). Kyoto Station itself has no official prayer room." }),
     P("k-shinjukutei", "Shinjuku-tei Gion (halal wagyu ramen)", "kyoto", "ramen", { area: "Gion · Shijō-dōri", addr: "Shijo-dori Gion Bldg B1-D, 288 Gionmachi-Kitagawa", lat: 35.0038, lng: 135.7748, savedBy: ["suggested"], halal: "muslim", price: "~¥1,650–6,600", hours: "12:00–21:00", notes: "'100% halal, no pork or alcohol', with a prayer space. Easy Gion meal without booking." }),
-    P("k-yoshiya", "Yoshiya 'Oku no Niwa' (Arashiyama)", "kyoto", "wagyu", { area: "Arashiyama (by Togetsukyō)", addr: "31 Sagatenryuji-Tsukurimichicho, Ukyo Ward", lat: 35.013, lng: 135.678, savedBy: ["suggested"], halal: "certified", booking: "recommended", price: "Yakiniku ¥6,500 · sukiyaki ¥7,700", hours: "11:00–17:30", bookingHow: "075-871-0448, by 17:00 the day before", notes: "Kyoto Halal Council certified since 2016, with separate prayer rooms. Planned for lunch in Arashiyama on Dec 15." }),
+    P("k-yoshiya", "Yoshiya 'Oku no Niwa' (Arashiyama)", "kyoto", "wagyu", { area: "Arashiyama (by Togetsukyō)", addr: "31 Sagatenryuji-Tsukurimichicho, Ukyo Ward", lat: 35.013, lng: 135.678, savedBy: ["suggested"], halal: "certified", booking: "recommended", price: "Yakiniku ¥6,500 · sukiyaki ¥7,700", hours: "11:00–17:30", bookingHow: "TableCheck by 17:00 the day before (walk-ins OK)", bookUrl: "https://www.tablecheck.com/en/shops/yosiya-okunoniwa/reserve", notes: "Kyoto Halal Council certified since 2016, with separate prayer rooms. Planned for lunch in Arashiyama on Dec 15." }),
     P("k-mosque", "Kyoto Mosque (Kyoto Muslim Association)", "kyoto", "mosque", { area: "Kōjinguchi (east of Imperial Park)", addr: "Riverside Kojinguchi 1F, 92 Miyagakicho, Kamigyo Ward", lat: 35.022, lng: 135.769, savedBy: ["suggested"], hours: "Tue–Sat 12:00–18:00 · 3 Friday prayer sessions", notes: "Small mosque near the Imperial Park. Friday Jumu'ah in 3 sessions (limited women's space). Tel 075-291-3499. Planned for Fri Dec 11." }),
     // Uji
     P("u-yamagoya", "Yamagoya (vegan set meals)", "uji", "food", { area: "JR Uji", lat: 34.8905, lng: 135.8010, approx: true, savedBy: ["suggested"], halal: "friendly", hours: "11:30–18:00 (Sun to 16:00) · closed Thu", notes: "No confirmed halal restaurant in Uji. This fully vegan place 5 min from JR Uji is the safest sit-down option (no meat, ask about mirin/sake in sauces)." }),
@@ -503,7 +503,7 @@
     "d12 13:00": [3000, "Usucha ¥1,500 pp"],
     "d12 13:45": [4480, "JR ¥240 pp + lunch ~¥2,000 pp"],
     "d12 15:15": [1400, "Coffee ~¥700 pp"],
-    "d12 18:00": [52600, "¥22,000 course + 15% ≈ ¥25,300 pp + taxi ~¥1,000 each way"],
+    "d12 18:00": [77900, "Halal kaiseki ¥33,000 + 15% ≈ ¥37,950 pp + taxis ~¥2,000"],
     "d13 08:15": [2000, "Taxi ~¥2,000"],
     "d13 09:00": [1000, "¥500 pp"],
     "d13 10:45": [1200, "Grounds free; Sanmon gate ~¥600 pp"],
@@ -513,7 +513,7 @@
     "d13 15:00": [1600, "Coffee ~¥800 pp"],
     "d13 15:45": [2400, "Tea set ~¥1,200 pp"],
     "d13 17:00": [0, "Free"],
-    "d13 18:30": [41500, "Omakase ~¥15,000–30,000 pp + taxi home ~¥1,500"],
+    "d13 18:30": [89100, "Omakase entry course ¥43,780 pp + taxi home ~¥1,500"],
     "d14 08:00": [3000, "Subway ¥220 + Kintetsu Ltd Exp ¥1,280 pp"],
     "d14 09:45": [1600, "¥800 pp"],
     "d14 12:30": [7000, "~¥3,500 pp"],
@@ -522,7 +522,7 @@
     "d14 13:45": [2400, "~¥1,200 pp"],
     "d14 14:30": [400, "Mochi ~¥200 pp"],
     "d14 16:30": [1960, "Kintetsu Express ¥760 + subway ¥220 pp"],
-    "d14 19:00": [21500, "Sukiyaki ~¥8,000–11,000 pp + taxi ~¥1,000"],
+    "d14 19:00": [19000, "Sukiyaki set ¥8,000–9,000 pp + taxi ~¥1,000"],
     "d15 08:00": [440, "Subway ¥220 pp"],
     "d15 08:20": [1400, "2 medium lockers ~¥700 each"],
     "d15 08:40": [480, "JR ¥240 pp"],
@@ -534,7 +534,7 @@
     "d15 14:30": [1200, "Taxi ~¥1,000–1,300 (or walk 20 min, free)"],
     "d15 15:45": [1700, "Subway ¥240 pp; castle museum ¥600 pp optional"],
     "d15 17:30": [480, "Subway ¥240 pp"],
-    "d15 19:00": [25500, "A5 yakiniku ~¥8,000–15,000 pp + taxi home ~¥1,500"],
+    "d15 19:00": [31500, "A5 course ~¥16,500 or platter ~¥10,000 pp + taxi home ~¥1,500"],
     "d16 08:30": [1400, "Coffee ~¥700 pp"],
     "d16 09:30": [840, "JR ¥420 pp"],
     "d16 11:30": [0, "Free (donation welcome)"],
@@ -557,7 +557,7 @@
     "d18 11:15": [0, "Free"],
     "d18 13:00": [7000, "~¥2,000–5,000 pp"],
     "d18 14:15": [2500, "Coffee beans ~¥2,000–3,000/bag"],
-    "d18 15:45": [6000, "~¥2,500–3,400 pp online"],
+    "d18 15:45": [6800, "¥3,400 pp online (entry from 15:00)"],
     "d18 17:15": [0, "Free"],
     "d18 18:30": [24400, "Halal wagyu ~¥8,000–15,000 pp + JR home ¥210 pp"],
     "d19 09:00": [0, "Free"],
@@ -641,27 +641,111 @@
     if (ALTS[key]) it.alt = ALTS[key];
   }));
 
+  // Bookings. how[]: kind = online | web | tel | email | wa (WhatsApp). The app builds the ready-to-send message from date/time/ask.
   const bookings = [
-    { id: "b-flight", icon: "✈️", title: "UA837 SFO → NRT · UA838 NRT → SFO", status: "booked", when: "Dec 9 10:45 → Dec 10 15:05 · Dec 20 16:55 → 09:30", details: "Narita Terminal 1 (South Wing). Online check-in 24 h before." },
-    { id: "b-yukari", icon: "🏨", title: "Yukari Kyoto · 5 nights", status: "booked", when: "Dec 10–15", details: "<b>Message them now:</b> flight UA837, ETA ~20:30, and what to do if you're late (desk may close 22:00)." },
-    { id: "b-uheim", icon: "🏨", title: "U-Heim Osaka Nishi-Umeda (apartment) · 2 nights", status: "booked", when: "Dec 15–17", details: "Get the self check-in instructions (check-in 15:00–23:59, check-out 10:00)." },
-    { id: "b-tosei", icon: "🏨", title: "Tosei Hotel Cocone Kanda · 3 nights", status: "booked", when: "Dec 17–20", details: "Drop bags on arrival Dec 17 (~11:00) and store them after check-out on Dec 20." },
-    { id: "b-shinkansen17", icon: "🚄", title: "Nozomi 242 Shin-Osaka → Tokyo (SmartEX)", status: "booked", when: "Dec 17 · 8:06 → 10:33 · Car 14, 4D/4E", details: "Seat E is on the Fuji side. No change needed.", url: "https://smart-ex.jp/en/", urlLabel: "SmartEX" },
-    { id: "b-sudaku", icon: "🥩", title: "Sudaku Kyoto: halal A5 yakiniku lunch", status: "todo", when: "Fri Dec 11 · 13:15", details: "Tabelog or 070-1489-5774.", deadline: "This week" },
-    { id: "b-tankuma", icon: "🍱", title: "Honke Tankuma: HALAL KAISEKI dinner", status: "todo", when: "Sat Dec 12 · 18:00", details: "050-3628-1645. Ask for the halal kaiseki course (¥22,000 / ¥33,000 + 15%).", deadline: "ASAP" },
-    { id: "b-omakase", icon: "🍣", title: "Kyoto Omakase Sushi & Wagyu Halal Gion", status: "todo", when: "Sun Dec 13 · 18:30", details: "You both saved this. Small counter: book now. Backup: Sudaku Teppan (TableCheck).", deadline: "ASAP" },
-    { id: "b-halra", icon: "🍲", title: "Wagyu Sukiyaki HALRA Kyoto", status: "todo", when: "Mon Dec 14 · 19:00", details: "TableCheck or 075-600-9892.", url: "https://www.tablecheck.com/en/wagyu-kyoto", urlLabel: "TableCheck" },
-    { id: "b-yoshiya", icon: "🥩", title: "Yoshiya Oku no Niwa (Arashiyama) lunch", status: "todo", when: "Tue Dec 15 · 11:15", details: "075-871-0448. Book by 17:00 the day before at the latest." },
-    { id: "b-panga", icon: "🥩", title: "A5 Wagyu Yakiniku PANGA Osaka", status: "todo", when: "Tue Dec 15 · 19:00", details: "Website or TableCheck. Dinner only (17:30–23:00)." },
-    { id: "b-kobe", icon: "🥩", title: "Kobe Beef Steak SAKURA: halal Kobe beef lunch", status: "todo", when: "Wed Dec 16 · 12:45", details: "Book on the website or 078-335-8885. (Misono alternative: email halal@misono.org ≥ 3 days ahead.)", url: "https://www.saidining.com/sakura/halal_en.html", urlLabel: "SAKURA halal page", deadline: "This week" },
-    { id: "b-ninja", icon: "🥩", title: "Ninja Yakiniku Halal Wagyu Asakusa", status: "todo", when: "Thu Dec 17 · 19:00", details: "Halal wagyu yakiniku." },
-    { id: "b-gyumon", icon: "🥩", title: "Halal Wagyu Yakiniku Gyumon Shibuya", status: "todo", when: "Fri Dec 18 · 18:30", details: "Halal wagyu in Shibuya." },
-    { id: "b-shibuyasky", icon: "🌆", title: "Shibuya Sky sunset ticket", status: "todo", when: "Fri Dec 18 · ~15:40 entry", details: "Sunset slots sell out. Book on the official site.", url: "https://www.shibuya-scramble-square.com/sky/", urlLabel: "Shibuya Sky" },
-    { id: "b-shoutaian", icon: "🥩", title: "Nikunotakumi SHOUTAIAN Kanda (farewell dinner)", status: "todo", when: "Sat Dec 19 · 19:30", details: "NAHA-certified A5 wagyu, 4 min from the hotel.", url: "https://shoutaian.co.jp/", urlLabel: "Book" },
-    { id: "b-teamlab", icon: "🎨", title: "teamLab Planets Toyosu (optional)", status: "optional", when: "Sat Dec 19 · ~14:30", details: "Timed tickets online.", url: "https://www.teamlab.art/e/planets/", urlLabel: "teamLab Planets" },
-    { id: "b-nex", icon: "🚆", title: "N'EX Round Trip + Nozomi Shinagawa → Kyoto", status: "decide", when: "Dec 10 · after landing", details: "N'EX TOKYO Round Trip ¥5,200 pp at Narita B1 (covers Dec 20 too). Nozomi in SmartEX (¥13,970), any seat (E is the Fuji side for daytime trips)." },
-    { id: "b-vjw", icon: "🛂", title: "Visit Japan Web (immigration + customs QR)", status: "todo", details: "Register both passports and the flight; screenshot the QR codes.", url: "https://www.vjw.digital.go.jp/", urlLabel: "Visit Japan Web", deadline: "Before Dec 9" },
-    { id: "b-esim", icon: "📶", title: "eSIM / pocket Wi-Fi", status: "todo", details: "Install an eSIM (e.g., Ubigi, Airalo, Mobal) before flying; activate on landing.", deadline: "Before Dec 9" },
+    { id: "b-flight", icon: "✈️", title: "Flights UA837 / UA838", status: "booked", when: "Dec 9 10:45 → Dec 10 15:05 · Dec 20 16:55 → 09:30", details: "Narita Terminal 1 (South Wing). Online check-in opens 24 h before." },
+    { id: "b-yukari", icon: "🏨", title: "Yukari Kyoto · 5 nights", status: "booked", when: "Dec 10–15", details: "Send them a message through your booking app: flight UA837, arrival ~20:30, and ask what to do if you're late (desk may close at 22:00)." },
+    { id: "b-uheim", icon: "🏨", title: "U-Heim Osaka (apartment) · 2 nights", status: "booked", when: "Dec 15–17", details: "Ask for the self check-in instructions (check-in 15:00–23:59, check-out 10:00)." },
+    { id: "b-tosei", icon: "🏨", title: "Tosei Hotel Cocone Kanda · 3 nights", status: "booked", when: "Dec 17–20", details: "Bags can be dropped on arrival (Dec 17 ~11:00) and stored after check-out on Dec 20." },
+    { id: "b-shinkansen17", icon: "🚄", title: "Nozomi 242 Shin-Osaka → Tokyo", status: "booked", when: "Dec 17 · 8:06 → 10:33 · Car 14, 4D/4E", details: "Booked on SmartEX. Seat E is on the Mt Fuji side.", how: [{ kind: "web", label: "Open SmartEX", url: "https://smart-ex.jp/en/" }] },
+
+    {
+      id: "b-sudaku", icon: "🥩", title: "Sudaku Kyoto: halal A5 yakiniku lunch", place: "k-sudaku", status: "todo",
+      date: "2026-12-11", time: "13:30", when: "Fri Dec 11 · 13:15–13:30 (after Jumu'ah)", deadline: "Book now",
+      details: "Kyoto Halal Council certified. Sets from ~¥5,500 pp. Phone lines are often closed, so book online.",
+      steps: ["Open the English Tabelog page and tap “Reserve”.", "Pick Fri Dec 11, 13:30, 2 people (seat only is fine).", "In the notes write: “Muslim guests, halal menu please”.", "You'll get a confirmation email."],
+      how: [{ kind: "online", label: "Book on Tabelog (English)", url: "https://tabelog.com/en/kyoto/A2601/A260202/26043771/" }, { kind: "web", label: "Menu (official site)", url: "https://fasma.jp/rc8269/menu" }, { kind: "tel", label: "Call", tel: "+817014895774" }],
+      ask: "We are Muslim, so we would like the halal menu.", askJP: "イスラム教徒なので、ハラールメニューでお願いします。",
+    },
+    {
+      id: "b-tankuma", icon: "🍱", title: "Honke Tankuma: halal kaiseki dinner", place: "k-tankuma", status: "todo",
+      date: "2026-12-12", time: "18:00", when: "Sat Dec 12 · 18:00", deadline: "By Dec 10 (needs 2 days' notice)",
+      details: "Michelin-listed ryotei. Halal courses certified by the Kyoto Halal Council: ¥33,000 pp + 15% service (≈ ¥76,000 for two). Prepaid online.",
+      steps: ["Open TableCheck, choose Sat Dec 12, 18:00, 2 guests.", "Select a HALAL menu, either “Halal OMAKASE Kaiseki ¥33,000” (10 dishes, needs 2 days' notice) or “Halal Wagyu & Halal chicken ¥33,000”.", "Pay in advance by card (3D Secure). The 15% service charge is paid at the restaurant.", "Backup: My Concierge Japan (English, +10% fee) or email reservation@tankuma.jp."],
+      how: [{ kind: "online", label: "Book on TableCheck", url: "https://www.tablecheck.com/en/shops/tankuma/reserve" }, { kind: "web", label: "My Concierge Japan", url: "https://mycon-jp.net/reservation/honke-tankuma/en" }, { kind: "email", label: "Email", email: "reservation@tankuma.jp" }],
+      ask: "We would like the Halal OMAKASE Kaiseki course for 2.", askJP: "ハラールのおまかせ懐石コースを2名分お願いします。",
+    },
+    {
+      id: "b-omakase", icon: "🍣", title: "Kyoto Omakase Sushi & Wagyu (Gion)", place: "k-omakase", status: "todo",
+      date: "2026-12-13", time: "18:30", when: "Sun Dec 13 · 18:30", deadline: "Decide & book now (2 weeks recommended)",
+      details: "Heads-up: entry course “SUMI” is ¥43,780 pp incl. tax (≈ ¥87,600 for two). It describes itself as Muslim-friendly / no pork, not halal-certified. Cancellation fee ¥2,500 pp within 48 h, ¥5,000 pp within 24 h. Cheaper certified alternative: Kobe Beef Gion Sudaku Teppan.",
+      steps: ["Open the official site and use the reservation calendar (or TableCheck).", "Request Sun Dec 13, 18:30, 2 people. Mention you're Muslim (no pork, no alcohol in cooking).", "The form is only a request. Wait for the confirmation email from “Official omakase sumi”."],
+      how: [{ kind: "online", label: "Reserve on official site", url: "https://gionshijo.wagyu-sushi.com/" }, { kind: "web", label: "TableCheck", url: "https://www.tablecheck.com/omakase-kyoto-shijo/reserve" }, { kind: "tel", label: "Call", tel: "+817035278163" }],
+      ask: "We are Muslim: no pork and no alcohol (including mirin/sake) in our food, please.", askJP: "イスラム教徒です。豚肉とアルコール（みりん・酒を含む）を使わない料理でお願いします。",
+    },
+    {
+      id: "b-halra", icon: "🍲", title: "HALRA: halal wagyu sukiyaki", place: "k-halra", status: "todo",
+      date: "2026-12-14", time: "19:00", when: "Mon Dec 14 · 19:00", deadline: "Optional (walk-ins OK)",
+      details: "All-halal kitchen, no alcohol (certification in progress). Sets ¥8,000–11,000 pp. Booking is optional but guarantees a table.",
+      steps: ["Open TableCheck, pick Mon Dec 14, 19:00, 2 guests.", "Choose the A5 Wagyu set (150 g ¥8,000 / 200 g ¥9,000) or decide on the day."],
+      how: [{ kind: "online", label: "Book on TableCheck", url: "https://www.tablecheck.com/en/wagyu-kyoto/reserve/message" }, { kind: "tel", label: "Call", tel: "+81756009892" }],
+      ask: "", askJP: "",
+    },
+    {
+      id: "b-yoshiya", icon: "🥩", title: "Yoshiya Oku no Niwa (Arashiyama) lunch", place: "k-yoshiya", status: "todo",
+      date: "2026-12-15", time: "11:45", when: "Tue Dec 15 · 11:45", deadline: "By 17:00 on Dec 14 (walk-ins OK)",
+      details: "Kyoto Halal Council certified, with prayer rooms. Halal sukiyaki ¥7,700 / yakiniku ¥6,500 pp. The card is held at booking and you pay at the register.",
+      steps: ["Open TableCheck, choose Tue Dec 15, 11:45, 2 guests.", "Pick one dish per person, e.g. 2× “Halal Omi Hime Wagyu Sukiyaki ¥7,700”.", "Book before 17:00 on Dec 14. Walk-ins are also accepted."],
+      how: [{ kind: "online", label: "Book on TableCheck", url: "https://www.tablecheck.com/en/shops/yosiya-okunoniwa/reserve" }, { kind: "web", label: "Halal menu", url: "https://yoshiya-kyoto.jp/en/okunoniwa" }, { kind: "tel", label: "Call", tel: "+81758710448" }],
+      ask: "We would like the halal menu.", askJP: "ハラールメニューでお願いします。",
+    },
+    {
+      id: "b-panga", icon: "🥩", title: "PANGA Osaka: halal A5 wagyu yakiniku", place: "o-panga", status: "todo",
+      date: "2026-12-15", time: "19:00", when: "Tue Dec 15 · 19:00", deadline: "This week",
+      details: "Dinner from 17:30. A5 course ~¥16,500 pp, platters ~¥10,000. Two branches 5 min apart: the main store (the one you saved, books via AutoReserve) and the Higashi-Shinsaibashi branch (TableCheck). Either is fine.",
+      steps: ["Main store: tap “Book main store” (AutoReserve, English) → Dec 15, 19:00, 2 people.", "If full, book the branch on TableCheck instead (same halal A5 wagyu)."],
+      how: [{ kind: "online", label: "Book main store", url: "https://autoreserve.com/restaurants/CVHH8WzA4nDFh1i6brgB" }, { kind: "online", label: "Branch on TableCheck", url: "https://www.tablecheck.com/en/shops/osaka-panga-branch/reserve" }, { kind: "tel", label: "Call main store", tel: "+81662118929" }],
+      ask: "", askJP: "",
+    },
+    {
+      id: "b-kobe", icon: "🥩", title: "Kobe Beef Steak SAKURA: halal Kobe beef lunch", place: "kb-sakura", status: "todo",
+      date: "2026-12-16", time: "12:45", when: "Wed Dec 16 · 12:30–13:00", deadline: "This week",
+      details: "No pork anywhere in the restaurant, halal-only grills and utensils. The price is set by the steak you choose (course included): halal Kuroge wagyu ¥9,000, Kobe beef from ¥10,000–50,000 per 100 g, + tax & 10% service. Last lunch entry 14:00.",
+      steps: ["Open the English booking form.", "Pick Wed Dec 16, lunch 12:30 or 13:00, 2 people.", "In the notes write “Halal course for 2”.", "Choose your cut on the day."],
+      how: [{ kind: "online", label: "Book online (English)", url: "https://booking.resty.jp/webrsv/vacant/s014018401/18808?isfixshop=true&language=en" }, { kind: "web", label: "Halal menu & prices", url: "https://www.saidining.com/sakura/halal_en.html" }, { kind: "tel", label: "Call", tel: "+81783358885" }],
+      ask: "We would like the halal course for 2 people.", askJP: "ハラールコースを2名分お願いします。",
+    },
+    {
+      id: "b-ninja", icon: "🥩", title: "Ninja Yakiniku (Asakusa): halal wagyu", place: "t-ninja", status: "todo",
+      date: "2026-12-17", time: "19:00", when: "Thu Dec 17 · 19:00", deadline: "This week",
+      details: "Halal-certified A5 Iga wagyu, Skytree views (ask for a window table). Closed Tuesdays. Cancellation: ¥2,000 pp within 48 h, ¥5,000 pp within 24 h.",
+      steps: ["Easiest: send the message below by WhatsApp or email.", "Ask for a table with a Skytree view.", "Wait for their confirmation reply."],
+      how: [{ kind: "wa", label: "WhatsApp", wa: "817040647769" }, { kind: "email", label: "Email", email: "info@ninjayakiniku.com" }, { kind: "web", label: "Tabelog", url: "https://tabelog.com/en/tokyo/A1311/A131102/13298794/" }, { kind: "tel", label: "Call", tel: "+81362847229" }],
+      ask: "A table with a Skytree view would be wonderful if possible.", askJP: "可能であればスカイツリーが見える席をお願いします。",
+    },
+    {
+      id: "b-gyumon", icon: "🥩", title: "Gyumon Shibuya: halal wagyu yakiniku", place: "t-gyumon", status: "todo",
+      date: "2026-12-18", time: "18:30", when: "Fri Dec 18 · 18:30", deadline: "This week",
+      details: "Halal A5 wagyu over charcoal (~¥7,000+ pp). Serves alcohol. Seat-only booking; 100% cancellation fee within 24 h.",
+      steps: ["Open TableCheck, choose Fri Dec 18, 18:30, 2 guests.", "Order on the day."],
+      how: [{ kind: "online", label: "Book on TableCheck", url: "https://www.tablecheck.com/en/gyumon-yakiniku-shibuya" }, { kind: "tel", label: "Call", tel: "+81354692911" }],
+      ask: "", askJP: "",
+    },
+    {
+      id: "b-shibuyasky", icon: "🌆", title: "Shibuya Sky sunset ticket", place: "t-shibuyasky", status: "todo",
+      date: "2026-12-18", time: "15:40", when: "Fri Dec 18 · entry ~15:40 (sunset 16:28)", deadline: "On sale now (opened Dec 4)",
+      details: "Tickets go on sale 14 days ahead at 00:00 Japan time, so Dec 18 is already open and sunset slots sell fast. ¥3,400 pp online for entry from 15:00. Free cancellation until the day before.",
+      steps: ["Open the official ticket site → Dec 18 → choose a 15:20–16:00 entry slot, 2 adults.", "If sunset slots are sold out, check again for cancellations or try Klook.", "Show the QR code at the 14th floor."],
+      how: [{ kind: "online", label: "Official tickets", url: "https://www.shibuya-scramble-square.com/sky/ticket/" }],
+      ask: "", askJP: "",
+    },
+    {
+      id: "b-shoutaian", icon: "🥩", title: "SHOUTAIAN Kanda: halal A5 wagyu (farewell dinner)", place: "t-shoutaian", status: "todo",
+      date: "2026-12-19", time: "19:30", when: "Sat Dec 19 · 19:30", deadline: "This week",
+      details: "NAHA-certified, 4 min from your hotel. Courses ¥7,590–10,450 pp or seat-only, + 10% service.",
+      steps: ["Open the English Gurunavi page → “Book Now”.", "Pick Sat Dec 19, 19:30, 2 people, seat only (order on the day) or a course."],
+      how: [{ kind: "online", label: "Book on Gurunavi (English)", url: "https://gurunavi.com/en/gay5804/rst/" }, { kind: "web", label: "Hot Pepper (Japanese)", url: "https://www.hotpepper.jp/strJ001147355/" }, { kind: "tel", label: "Call", tel: "+81335271629" }],
+      ask: "", askJP: "",
+    },
+    {
+      id: "b-teamlab", icon: "🎨", title: "teamLab Planets Toyosu (optional)", place: "t-teamlab", status: "optional",
+      date: "2026-12-19", time: "14:30", when: "Sat Dec 19 · ~14:30", details: "Timed tickets online, ~¥3,800–4,200 pp.",
+      steps: ["Buy a timed ticket on the official site for Dec 19."],
+      how: [{ kind: "online", label: "Official tickets", url: "https://www.teamlab.art/e/planets/" }],
+    },
+    { id: "b-nex", icon: "🚆", title: "N'EX Round Trip + Nozomi to Kyoto", status: "todo", when: "Buy on Dec 10 after landing", details: "N'EX TOKYO Round Trip ¥5,200 pp at the JR office in Narita B1 (covers Dec 20 too). Book the Nozomi Shinagawa → Kyoto in SmartEX (¥13,970 pp) once you're through customs.", how: [{ kind: "web", label: "N'EX Round Trip info", url: "https://www.jreast.co.jp/en/multi/pass/nex.html" }, { kind: "web", label: "SmartEX", url: "https://smart-ex.jp/en/" }] },
+    { id: "b-vjw", icon: "🛂", title: "Visit Japan Web (immigration + customs QR)", status: "todo", deadline: "Before Dec 9", details: "Register both passports and the flight; screenshot the QR codes.", how: [{ kind: "online", label: "Visit Japan Web", url: "https://www.vjw.digital.go.jp/" }] },
+    { id: "b-esim", icon: "📶", title: "eSIM / pocket Wi-Fi", status: "todo", deadline: "Before Dec 9", details: "Install an eSIM (e.g. Ubigi, Airalo, Mobal) before flying; activate it on landing." },
   ];
 
   const infoSections = [
@@ -775,5 +859,5 @@
 
   const people = { me: "Ahmet Şemi", wife: "Xiwen" };
 
-  window.TRIP = { people, syncDb, version: "2026-12-02f", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
+  window.TRIP = { people, syncDb, version: "2026-12-06a", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
 })();
