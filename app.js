@@ -837,7 +837,7 @@
     const btn = (h, i) => {
       const cls = `btn small ${i === 0 ? "primary" : ""}`;
       if (h.kind === "tel") return `<a class="${cls}" href="tel:${h.tel}">📞 ${esc(h.label)}</a>`;
-      if (h.kind === "email") return `<a class="${cls}" href="mailto:${h.email}?subject=${encodeURIComponent(`Reservation request: ${dateEN} ${b.time || ""}, 2 people`)}&body=${encodeURIComponent(`${msgEN}\n\n${msgJP}`)}">✉️ ${esc(h.label)}</a>`;
+      if (h.kind === "email") return `<a class="${cls}" href="mailto:${h.email}?subject=${encodeURIComponent(b.emailSubject || `Reservation request: ${dateEN} ${b.time || ""}, 2 people`)}&body=${encodeURIComponent(`${msgEN}\n\n${msgJP}`)}">✉️ ${esc(h.label)}</a>`;
       if (h.kind === "wa") return `<a class="${cls}" href="https://wa.me/${h.wa}?text=${encodeURIComponent(msgEN)}" target="_blank" rel="noopener">💬 ${esc(h.label)}</a>`;
       return `<a class="${cls}" href="${esc(h.url)}" target="_blank" rel="noopener">${h.kind === "online" ? "🗓️ " : "🔗 "}${esc(h.label)}</a>`;
     };
