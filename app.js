@@ -100,7 +100,20 @@
         const remoteData = rawData ? JSON.parse(rawData) : null;
         const remoteAt = await ra.json();
         let changed = false;
-        if (!(S.dirty || []).length) {
+        if (S.syncedAt == null) {
+          const boot = bootstrapSync(remoteData);
+          if (boot.upload) {
+            const now = Date.now();
+            const put = await fetch(`${base()}.json`, { method: "PATCH", body: JSON.stringify({ data: JSON.stringify(boot.blob), updatedAt: now, by: S.who || "" }) });
+            if (!put.ok) throw new Error(`HTTP ${put.status}`);
+            S.syncedAt = now;
+          } else {
+            S.syncedAt = remoteAt || Date.now();
+          }
+          S.dirty = [];
+          save();
+          changed = boot.localChanged;
+        } else if (!(S.dirty || []).length) {
           if (remoteData && remoteAt !== S.syncedAt) { changed = apply(remoteData); S.syncedAt = remoteAt; save(); }
         } else {
           const merged = remoteData ? merge(remoteData, S, S.dirty) : pick(S);
@@ -149,6 +162,15 @@
         save();
         this.start();
       },
+      use(db, space) {
+        if (stream) { stream.close(); stream = null; }
+        cfg = { db, space };
+        localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+        S.syncedAt = null;
+        S.dirty = [];
+        save();
+        this.start();
+      },
       disconnect() {
         if (stream) stream.close();
         stream = null; cfg = null;
@@ -162,6 +184,40 @@
       },
     };
   })();
+
+  // First connection to the shared trip: combine this phone with what's already online.
+  // An empty phone never overwrites the other phone's expenses, tickets or attachments.
+  function bootstrapSync(remote) {
+    const R = remote || {};
+    const maps = ["addedPlaces", "meta", "done", "checks", "bookings", "expenses", "bookingInfo", "attachments"];
+    const blob = {};
+    let upload = false, localChanged = false;
+    for (const f of maps) {
+      const u = Object.assign({}, R[f] || {});
+      for (const [k, v] of Object.entries(S[f] || {})) {
+        if (v == null) continue;
+        if (JSON.stringify(u[k]) !== JSON.stringify(v)) u[k] = v;
+      }
+      blob[f] = Object.keys(u).length ? u : null;
+      if (JSON.stringify(blob[f]) !== JSON.stringify(R[f] ?? null)) upload = true;
+      if (JSON.stringify(S[f] ?? null) !== JSON.stringify(blob[f] ?? null) && !(blob[f] == null && !Object.keys(S[f] || {}).length)) {
+        S[f] = blob[f] || {};
+        localChanged = true;
+      }
+    }
+    if (S.days && !R.days) { blob.days = S.days; upload = true; }
+    else if (!S.days && R.days) { S.days = R.days; blob.days = R.days; localChanged = true; }
+    else blob.days = R.days ?? S.days ?? null;
+    return { upload, localChanged, blob };
+  }
+
+  function ensureSync() {
+    if (!T.syncDb || !T.syncSpace) { Sync.start(); return; }
+    const db = T.syncDb.replace(/\/+$/, "");
+    const cur = Sync.cfg;
+    if (cur && cur.space === T.syncSpace && cur.db.replace(/\/+$/, "") === db) Sync.start();
+    else Sync.use(db, T.syncSpace);
+  }
   // ---------- Attachment files: cached on the phone (IndexedDB) for offline use, shared via Firebase ----------
   const Files = (() => {
     let dbp = null;
@@ -383,7 +439,7 @@
     const name = a.title || (p ? p.name : "");
     return `<div class="alt-row">
       <div class="grow">
-        ${p ? `<a href="#" data-act="place" data-id="${p.id}"><b>${esc(name)}</b></a>` : `<b>${esc(name)}</b>`}
+        ${p && p.xiwen ? `<span class="chip wife" title="On Xiwen's list">♥</span> ` : ""}${p ? `<a href="#" data-act="place" data-id="${p.id}"><b>${esc(name)}</b></a>` : `<b>${esc(name)}</b>`}
         ${p && p.halal && isFood(p) ? ` <span class="chip ${HALAL[p.halal][1]}">${HALAL_SHORT[p.halal]}</span>` : ""}
         ${a.why ? `<div class="tiny muted">${esc(a.why)}</div>` : ""}
       </div>
@@ -414,6 +470,7 @@
     const spent = sumYen(spentList);
     const tags = [];
     if (p && p.halal && isFood(p)) tags.push(`<span class="chip ${HALAL[p.halal][1]}">${HALAL_SHORT[p.halal]}</span>`);
+    if ((p && p.xiwen) || it.xiwen) tags.push(`<span class="chip wife" title="On Xiwen's list">♥</span>`);
     if (alts.length) tags.push(`<span class="chip alt-count">⇄ ${alts.length}</span>`);
     if (linkedBookings.some((b) => bstatus(b) === "booked")) tags.push(`<span class="chip booked">🎫 Booked</span>`);
     if (atts.length) tags.push(`<span class="chip">📎 ${atts.length}</span>`);
@@ -567,7 +624,7 @@
     const cities = [["all", "All"], ["kyoto", "Kyoto"], ["uji", "Uji"], ["nara", "Nara"], ["osaka", "Osaka"], ["kobe", "Kobe"], ["tokyo", "Tokyo"], ["narita", "Narita"], ["other", "Off-route"]];
     const types = isFoodTab
       ? [["all", "All"], ["halal", "Halal only"], ["book", "Needs booking"], ["wagyu", "🥩 Wagyu"], ["ramen", "🍜 Ramen"], ["sushi", "🍣 Sushi"], ["food", "🍽️ Other"], ["treat", "☕🍵 Coffee & matcha"], ["mine", "★ " + PEOPLE.me], ["wife", "♥ " + PEOPLE.wife], ["fav", "⭐ Favs"]]
-      : [["all", "All"], ["must", "Must-see"], ["sight", "⛩️ Sights"], ["garden", "🌿 Gardens"], ["view", "🌆 Views"], ["museum", "🖼️ Museums"], ["area", "🚶 Areas"], ["shop", "🛍️ Shops"], ["mosque", "🕌 Mosques"], ["mine", "★ " + PEOPLE.me], ["wife", "♥ " + PEOPLE.wife], ["fav", "⭐ Favs"]];
+      : [["all", "All"], ["must", "Must-see"], ["sight", "⛩️ Sights"], ["garden", "🌿 Gardens"], ["view", "🌆 Views"], ["museum", "🖼️ Museums"], ["area", "🚶 Areas"], ["shop", "🛍️ Shops"], ["mosque", "🕌 Mosques"], ["xiwen", "♥ Xiwen's list"], ["mine", "★ " + PEOPLE.me], ["wife", "♥ " + PEOPLE.wife], ["fav", "⭐ Favs"]];
     const q = ui.query.trim().toLowerCase();
     let list = allPlaces().filter((p) => (isFoodTab ? isFood(p) || isTreat(p) : !isFood(p) && !isTreat(p) && p.cat !== "hotel" && p.cat !== "transport"));
     if (ui[cityKey] !== "all") list = list.filter((p) => p.city === ui[cityKey]);
@@ -578,6 +635,7 @@
       if (t === "book") return p.booking === "required" || p.booking === "recommended";
       if (t === "treat") return isTreat(p);
       if (t === "mine") return (p.savedBy || []).includes("me");
+      if (t === "xiwen") return p.xiwen;
       if (t === "wife") return (p.savedBy || []).includes("wife");
       if (t === "fav") return meta(p.id).fav;
       if (t === "must") return p.mustSee;
@@ -1035,21 +1093,11 @@
       return `<div class="card stack">
         <div><b>${label}</b>${st.at ? ` <span class="small muted">· ${st.at.toLocaleTimeString()}</span>` : ""}</div>
         ${st.state === "error" ? `<div class="callout warn small">${st.error === "offline" ? "You're offline. Changes are saved here and will sync when you reconnect." : "Couldn't reach the sync server (" + esc(st.error) + "). Changes are kept on this phone and retried automatically."}</div>` : ""}
-        <div class="small">Changes on either phone (itinerary edits, checkmarks, notes, favorites, booking statuses) appear on the other within seconds.</div>
-        <div class="row wrap">
-          <button class="btn primary" data-act="invite">📲 Invite ${esc(other())}</button>
-          <button class="btn" data-act="syncnow">🔄 Sync now</button>
-          <button class="btn small ghost" data-act="unsync">Stop syncing on this phone</button>
-        </div>
+        <div class="small">Sync is always on. Expenses, tickets, photos and plan changes show up on ${esc(other())}'s phone as soon as that phone is online.</div>
+        <button class="btn small" data-act="syncnow">🔄 Sync now</button>
       </div>`;
     }
-    const db = T.syncDb || "";
-    return `<div class="card stack">
-      <div class="small">Turn on sync so both phones always show the same plan. One of you taps <b>Create shared trip</b>, then sends the invite link to the other.</div>
-      ${db ? "" : `<label class="form"><span class="small">Firebase Realtime Database URL</span><input id="dbUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" /></label>`}
-      <button class="btn primary" data-act="createsync">☁️ Create shared trip</button>
-      <div class="tiny muted">Got an invite link? Just open it on this phone.</div>
-    </div>`;
+    return `<div class="card stack"><div class="small muted">Connecting…</div></div>`;
   }
 
   async function shareText(title, text, url) {
@@ -1391,18 +1439,9 @@
   $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 
   async function checkImportHash() {
-    const j = location.hash.match(/^#join=(.+)$/);
-    if (j) {
+    if (location.hash.startsWith("#join=")) {
       history.replaceState(null, "", location.pathname);
-      try {
-        const cfg = JSON.parse(atob(j[1].replace(/-/g, "+").replace(/_/g, "/")));
-        if (!cfg.db || !cfg.space) throw new Error("bad");
-        if (Sync.cfg && Sync.cfg.space === cfg.space) { toast("Already synced"); return; }
-        if (confirm("Join the shared Japan trip plan?\nThis phone will switch to the shared version.")) {
-          Sync.connect(cfg.db, cfg.space, { pushLocal: false });
-          toast("Joined! Syncing…");
-        }
-      } catch (e) { toast("Invite link is broken or incomplete"); }
+      toast("Sync is automatic. No invite needed.");
       return;
     }
     const m = location.hash.match(/^#import=(.+)$/);
@@ -1448,7 +1487,7 @@
   }
 
   render();
-  Sync.start();
+  ensureSync();
   checkImportHash().then(() => { if (!S.who) askWho(); else checkPlanUpdate(); });
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

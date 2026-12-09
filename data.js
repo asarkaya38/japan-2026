@@ -42,7 +42,7 @@
     P("k-kurasu", "Kurasu Kyoto Stand", "kyoto", "coffee", { area: "Kyoto Station", addr: "552 Higashiaburanokojicho, Shimogyo Ward", lat: 34.98638, lng: 135.75385, savedBy: ["wife"], notes: "Specialty coffee 3 min from Kyoto Station (west side). Good stop when passing through the station." }),
     P("k-gokago", "GOKAGO", "kyoto", "coffee", { area: "Kiyomizu", addr: "2-258 Kiyomizu, Higashiyama Ward", lat: 34.99565, lng: 135.78185, savedBy: ["wife"], notes: "Café on the slope below Kiyomizu-dera, saved by Xiwen. Good break between Kiyomizu-dera and Sannenzaka." }),
     P("k-muge", "Salon de Muge", "kyoto", "sweets", { area: "Higashiyama · Kōdai-ji", addr: "524 Washiocho, Higashiyama Ward", lat: 35.00182, lng: 135.78156, savedBy: ["wife"], notes: "Tea salon near Kōdai-ji / Nene-no-michi, saved by Xiwen. Fits between Ninenzaka and Yasaka Shrine." }),
-    P("k-nishiki", "Nishiki Market", "kyoto", "area", { area: "Central", addr: "Nishikikoji, Nakagyo Ward", lat: 35.00503, lng: 135.76472, savedBy: ["wife"], mustSee: true, hours: "Most stalls ~10:00–17:00 (many closed Wed/Sun)", notes: "Kyoto's 'kitchen'. Lots of pork, dashi, sake and mirin: stick to fresh fruit, tamagoyaki (ask about dashi), soy milk donuts, matcha sweets, pickles. Go before 15:00." }),
+    P("k-nishiki", "Nishiki Market", "kyoto", "area", { area: "Central", addr: "Nishikikoji, Nakagyo Ward", lat: 35.00503, lng: 135.76472, savedBy: ["wife"], mustSee: true, hours: "Most stalls ~10:00–17:00 (many closed Wed/Sun)", notes: "Kyoto's 'kitchen'. Lots of pork, dashi, sake and mirin: stick to fresh fruit, tamagoyaki (ask about dashi), soy milk donuts, matcha sweets, pickles. Go before 15:00. Xiwen's umbrella shop, Hokusai Graphic, is inside the market (another branch is on Shijō in Gion)." }),
     P("k-smart", "Smart Coffee", "kyoto", "coffee", { area: "Teramachi", addr: "537 Tenshojimaecho, Nakagyo Ward", lat: 35.00945, lng: 135.76710, savedBy: ["wife"], hours: "~8:00–19:00 (lunch room upstairs)", notes: "Classic 1932 kissaten famous for hotcakes and French toast. Expect a queue. Great for coffee; save the hotcakes for an afternoon treat." }),
     P("k-harbs", "HARBS · Daimaru Kyoto", "kyoto", "sweets", { area: "Shijō Karasuma", addr: "Daimaru Kyoto 3F", lat: 35.00439, lng: 135.76137, savedBy: ["wife"], notes: "Famous fruit mille-crêpe cakes. Some cakes may contain gelatin or liqueur: ask (\"Gelatin / alcohol wa haitte imasu ka?\")." }),
     P("k-goodman", "Goodman Roaster Kyoto", "kyoto", "coffee", { area: "Kyoto Station north", addr: "115-2 Yadacho, Shimogyo Ward", lat: 35.00244, lng: 135.75567, savedBy: ["wife"], notes: "Coffee roaster ~5 min walk from your hotel. Easy morning coffee." }),
@@ -207,6 +207,11 @@
     // ---------- Off-route (saved, but not on this trip) ----------
     P("x-idaten1", "Idaten Bettei Honten (Kawaguchiko)", "other", "food", { area: "Lake Kawaguchiko (Mt Fuji)", lat: 35.49861, lng: 138.76624, savedBy: ["wife"], halal: "verify", notes: "Tempura by Lake Kawaguchiko, ~2 h from Tokyo. Only if you add a Fuji day trip." }),
     P("x-idaten2", "Fuji Tempura Idaten Kawaguchiko", "other", "food", { area: "Lake Kawaguchiko (Mt Fuji)", lat: 35.49874, lng: 138.76627, savedBy: ["wife"], halal: "verify", notes: "Same area as above. Only with a Fuji day trip." }),
+    P("k-daitokuji", "Daitoku-ji", "kyoto", "sight", { area: "Kita, north of Kinkaku-ji", lat: 35.0438, lng: 135.7461, price: "Grounds free · subtemples ~¥400–500", hours: "Subtemples ~9:00–16:30", notes: "Xiwen's list. A large Zen temple complex that opens early. It sits north of Kinkaku-ji and needs about 1–1.5 hours, so use it instead of something later that morning." }),
+    P("k-hokusai", "Hokusai Graphic (umbrellas)", "kyoto", "shop", { area: "Nishiki Market", addr: "504 Naka-Uoyacho, Nakagyo Ward", lat: 35.0049, lng: 135.7648, hours: "10:00–19:00", notes: "Xiwen's umbrella shop. Patterned umbrellas inside Nishiki Market. A second shop is on Shijō in Gion, near Yasaka Shrine, open 11:00–18:00 weekdays and 10:00–19:00 weekends." }),
+    P("o-shinsekai", "Shinsekai & Tsūtenkaku", "osaka", "area", { area: "Shinsekai", lat: 34.6524, lng: 135.5063, notes: "Xiwen's list. Retro entertainment district and the Tsūtenkaku tower, about 15 minutes south of Dōtonbori." }),
+    P("t-edomuseum", "Edo-Tokyo Museum", "tokyo", "museum", { area: "Ryōgoku", addr: "1-4-1 Yokoami, Sumida City", lat: 35.6964, lng: 139.7963, hours: "9:30–17:30 · closed Mondays", notes: "Xiwen's list. Reopened March 31, 2026 after a long renovation. 400 years of Tokyo history, about 15 minutes from Asakusa. Allow 1.5–2 hours." }),
+    P("t-tnm", "Tokyo National Museum", "tokyo", "museum", { area: "Ueno Park", lat: 35.7188, lng: 139.7765, hours: "9:30–17:00 · closed Mondays", price: "¥1,000", notes: "Xiwen's list. Japan's largest museum, in Ueno Park. Allow 1.5–2 hours." }),
   ];
 
   // Google Maps place IDs (CID) for places saved in your lists: links open the exact listing.
@@ -449,7 +454,7 @@
         I("09:00", "Imperial Palace East Gardens (15 min walk)", { kind: "sight", place: "t-eastgarden" }),
         I("10:30", "Marunouchi & Tokyo Station's red-brick facade", { kind: "walk", place: "t-marunouchi" }),
         I("12:00", "Lunch: Kiwamiya halal wagyu hamburg (Tokyo Station)", { kind: "food", place: "t-kiwamiya", notes: "Order the halal hamburg. Queue forms by noon." }),
-        I("13:15", "Ginza: Itoya, Uniqlo flagship, Cloud Club Matcha", { kind: "shop", place: "t-cloud", notes: "Chūō-dōri is pedestrian-only on Saturday afternoons." }),
+        I("13:15", "Ginza: Itoya, Uniqlo flagship, Cloud Club Matcha", { kind: "shop", place: "t-ginza", notes: "Chūō-dōri is pedestrian-only on Saturday afternoons. Cloud Club Matcha is in Ginza too.", xiwen: true }),
         I("14:30", "teamLab Planets (BOOK) or Ebisu + Nakameguro (neel)", { kind: "sight", place: "t-teamlab" }),
         I("17:30", "Roppongi Hills: Tokyo City View + Keyakizaka illumination", { kind: "sight", place: "t-cityview" }),
         I("19:30", "Farewell dinner: Nikunotakumi SHOUTAIAN Kanda (BOOK)", { kind: "food", place: "t-shoutaian", notes: "4 min from the hotel: no late-night commute." }),
@@ -466,7 +471,7 @@
       title: "Last morning → N'EX 12:33 → UA838 at 16:55",
       summary: "Easy morning near the hotel, leave by 12:00, Narita by ~13:30, halal lunch before security.",
       items: [
-        I("08:00", "Kanda Myōjin morning walk / Akihabara", { kind: "walk", place: "t-kandamyojin" }),
+        I("08:00", "Kanda Myōjin morning walk / Akihabara", { kind: "walk", place: "t-akiba", notes: "Akihabara is one stop from the hotel. Kanda Myōjin is a 10-minute walk if you'd rather have a shrine.", xiwen: true }),
         I("09:45", "Check out (10:00, or 11:00 if booked direct); leave carry-ons at the desk", { kind: "hotel", place: "h-tokyo" }),
         I("10:15", "Last shopping at Tokyo Station (Character Street, Gransta)", { kind: "shop", place: "x-tokyostn", optional: true }),
         I("12:00", "Collect carry-ons → JR 1 stop to Tokyo Station", { kind: "train", notes: "N'EX platforms are deep underground: allow 10–15 min." }),
@@ -579,7 +584,7 @@
   const ALTS = {
     "d10 21:00": [{ place: "k-honolu-stn", why: "Open till 22:00 near Kyoto Station: eat before the taxi" }, { title: "Konbini dinner", why: "7-Eleven/Lawson onigiri, eggs, fruit (~¥1,000 for two)" }],
     "d11 08:15": [{ place: "k-here", why: "Café 10 min north of the hotel" }, { place: "k-smart", why: "Classic 1932 kissaten for coffee (famous hotcakes for a non-fasting day)" }],
-    "d11 09:00": [{ place: "k-ryoanji", why: "Famous Zen rock garden 5 min away (or add after Kinkaku-ji)" }, { place: "k-kitano", why: "Big atmospheric shrine, free" }],
+    "d11 09:00": [{ place: "k-daitokuji", why: "Xiwen's list. Opens early; adds about 1–1.5h north of here" }, { place: "k-ryoanji", why: "Famous Zen rock garden, 5 min away" }],
     "d11 10:15": [{ place: "k-gyoen", why: "Skip the castle; longer, free walk in the Imperial Park" }],
     "d11 13:15": [{ place: "k-honolu", why: "Cheaper halal ramen, no booking" }, { place: "k-shinjukutei", why: "Halal wagyu ramen in Gion" }],
     "d11 14:30": [{ place: "k-shimogamo", why: "Ancient forest shrine 10 min north of the mosque" }],
@@ -613,7 +618,7 @@
     "d15 11:00": [{ place: "k-monkey", why: "Wild monkeys & city panorama (20-min climb)" }],
     "d15 11:45": [{ place: "k-oagari", why: "Halal wagyu with prayer room, no booking needed" }, { place: "k-honolu-stn", why: "Eat at Kyoto Station on the way" }],
     "d15 15:45": [{ place: "o-umedasky", why: "Sunset rooftop view near the apartment" }, { place: "o-nakanoshima", why: "Riverside lights, 10 min walk" }],
-    "d15 17:30": [{ place: "o-shinsaibashi", why: "Covered shopping arcade" }],
+    "d15 17:30": [{ place: "o-shinsekai", why: "Xiwen's list: Tsūtenkaku and the retro streets, 15 min south" }, { place: "o-shinsaibashi", why: "Covered shopping arcade" }],
     "d15 19:00": [{ place: "o-gyumon", why: "Halal wagyu ramen, no booking" }, { place: "o-marhaba", why: "Halal ramen by Dōtonbori" }],
     "d16 08:30": [{ place: "o-sot", why: "Specialty coffee at Tenmabashi" }],
     "d16 10:15": [{ place: "kb-nunobiki", why: "Ropeway & herb gardens with city views" }],
@@ -632,7 +637,8 @@
     "d19 09:00": [{ place: "t-kandamyojin", why: "Colorful shrine 10 min from the hotel" }],
     "d19 12:00": [{ place: "t-ayam", why: "Halal ramen (Okachimachi)" }, { place: "t-hangry", why: "Halal fried chicken near the hotel" }],
     "d19 13:15": [{ place: "t-akiba", why: "Electronics & anime instead of Ginza" }],
-    "d19 14:30": [{ place: "t-neel", why: "Nakameguro café + Meguro River walk" }, { place: "t-ueno", why: "Ueno Park museums & Ameyoko" }],
+    "d17 13:15": [{ place: "t-edomuseum", why: "Xiwen's list. Reopened in 2026; about 15 min away, needs 1.5–2h" }],
+    "d19 14:30": [{ place: "t-tnm", why: "Xiwen's list: Tokyo National Museum in Ueno (closed Mondays)" }, { place: "t-neel", why: "Nakameguro café + Meguro River walk" }],
     "d19 17:30": [{ place: "t-marunouchi", why: "Free illuminations 10 min from the hotel" }],
     "d19 19:30": [{ place: "t-shinjukutei", why: "Halal wagyu ramen in Shinjuku" }, { place: "t-panga-ueno", why: "Halal wagyu yakiniku in Ueno" }],
     "d20 08:00": [{ place: "t-akiba", why: "Akihabara browsing" }],
@@ -859,8 +865,12 @@
 
   // Firebase Realtime Database URL for live sync between phones (set once; see Info → Sync).
   const syncDb = "https://japan-2026-362ac-default-rtdb.firebaseio.com";
+  const syncSpace = "jp26ahmetxiwen7kq";
 
   const people = { me: "Ahmet Şemi", wife: "Xiwen" };
 
-  window.TRIP = { people, syncDb, version: "2026-12-06c", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
+  const XIWEN = ["k-shimogamo", "k-fushimi", "k-kiyomizu", "k-nishiki", "k-honenin", "k-arashiyama", "k-kinkaku", "k-nijo", "k-daitokuji", "k-hokusai", "u-byodoin", "n-park", "n-todaiji", "n-kasuga", "o-dotonbori", "o-shinsekai", "t-sensoji", "t-yoyogi", "t-eastgarden", "t-teamlab", "t-akiba", "t-ginza", "t-crossing", "t-edomuseum", "t-tnm"];
+  places.forEach((p) => { if (XIWEN.includes(p.id)) p.xiwen = true; });
+
+  window.TRIP = { people, syncDb, syncSpace, version: "2026-12-08a", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
 })();
