@@ -832,8 +832,8 @@
     const name = PEOPLE[S.who] || PEOPLE.me;
     const dateEN = b.date ? fmtDate(b.date, { weekday: "long", month: "long", day: "numeric" }) : "";
     const dateJP = b.date ? `${Number(b.date.slice(5, 7))}月${Number(b.date.slice(8))}日` : "";
-    const msgEN = b.date ? `Hello! I would like to reserve a table for 2 people on ${dateEN}, 2026 at ${b.time}, under the name ${name}. ${b.ask || ""} Thank you very much!`.replace(/\s+/g, " ") : "";
-    const msgJP = b.date ? `こんにちは。2026年${dateJP} ${b.time}から2名で予約をお願いします。名前は${name}です。${b.askJP || ""}よろしくお願いいたします。` : "";
+    const msgEN = b.message || (b.date ? `Hello! I would like to reserve a table for 2 people on ${dateEN}, 2026 at ${b.time}, under the name ${name}. ${b.ask || ""} Thank you very much!`.replace(/\s+/g, " ") : "");
+    const msgJP = b.messageJP || (b.date ? `こんにちは。2026年${dateJP} ${b.time}から2名で予約をお願いします。名前は${name}です。${b.askJP || ""}よろしくお願いいたします。` : "");
     const btn = (h, i) => {
       const cls = `btn small ${i === 0 ? "primary" : ""}`;
       if (h.kind === "tel") return `<a class="${cls}" href="tel:${h.tel}">📞 ${esc(h.label)}</a>`;

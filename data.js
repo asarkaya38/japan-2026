@@ -235,24 +235,25 @@
     {
       id: "d10", date: "2026-12-10", city: "kyoto", chips: ["travel", "kyoto"], base: "kyoto", hotel: "h-kyoto", prayerCity: "kyoto",
       title: "Land 15:05 → N'EX + Nozomi to Kyoto",
-      summary: "About 5 hours door to door. Target the 16:44 N'EX (16:19 if you're fast), a ~18:00 Nozomi from Shinagawa, and Yukari Kyoto by ~20:30.",
+      summary: "Customs, cash, then the N'EX round trip. Buy the Kyoto Shinkansen on your phone once that train is moving. After that, the evening is just the ride and a taxi.",
       alerts: [
-        { type: "info", html: "<b>Mt Fuji:</b> seat <b>E</b> faces Fuji in <i>both</i> directions on the Tokaido Shinkansen (the A side always faces the ocean). Tonight you pass Fuji ~18:30, long after the 16:34 sunset, so no view. Your <b>Dec 17 seats 4D/4E are already perfect</b> for it." },
-        { type: "ok", html: "<b>Buy the N'EX TOKYO Round Trip Ticket (¥5,200 pp)</b> at the JR office in B1. It covers tonight's N'EX to Shinagawa <i>and</i> the Dec 20 N'EX back from Tokyo (valid 14 days, foreign passport). That saves ~¥1,270 each." },
-        { type: "info", html: "<b>Book the Nozomi in SmartEX right after customs</b> (¥13,970 each). Pick one leaving Shinagawa ≥ 20 min after your N'EX arrives. With just carry-ons and backpacks, any seat works: carry-ons go in the overhead rack, so no luggage reservation is needed." },
+        { type: "ok", html: "<b>Before you fly:</b> email Yukari from the Yukari booking. Tell them UA837 and a 20:30 arrival, and ask what to do after 22:00. A data-only eSIM cannot make a normal phone call. Email, and the message button in the app you booked with, both work on data." },
+        { type: "ok", html: "<b>N'EX round trip, ¥5,200 each.</b> Buy it online tonight. At Narita you only pick it up with your passport and choose the train. It is not locked to a clock time. It covers Shinagawa tonight and Tokyo → Narita on Dec 20. <a href=\"https://www.eki-net.com/en/jreast-train-reservation/Top/Index\" target=\"_blank\" rel=\"noopener\">Buy the N'EX round trip</a>" },
+        { type: "info", html: "<b>On the N'EX, buy the Nozomi.</b> Shinagawa → Kyoto, leaving at least 20 minutes after you get there, about ¥13,970 each. It will be dark, so any seat is fine. <a href=\"https://smart-ex.jp/en/\" target=\"_blank\" rel=\"noopener\">Open SmartEX</a>" },
       ],
       items: [
         I("15:05", "Land at Narita T1 (South Wing)", { kind: "flight", place: "x-nrt", notes: "Immigration + customs with Visit Japan Web QR. Typically 30–60 min: no baggage carousel wait, since you have carry-ons only." }),
-        I("16:00", "B1: buy N'EX Round Trip tickets; book Nozomi in SmartEX", { kind: "train", place: "x-nrt", notes: "N'EX departures: 16:19, 16:44, 17:16, 18:15. ~65–70 min to Shinagawa. Luggage space in every car." }),
+        I("15:40", "Cash from a 7-Bank ATM in arrivals", { kind: "note", notes: "Skip the currency-exchange counter. A 7-Bank ATM pays yen from your debit card at a better rate. ¥20,000–30,000 in cash is enough. Cards work for the trains." }),
+        I("16:00", "B1: pick up the N'EX round trip and choose a train", { kind: "train", place: "x-nrt", link: "https://www.eki-net.com/en/jreast-train-reservation/Top/Index", linkLabel: "Buy N'EX round trip", notes: "JR ticket office or a reserved-seat machine with a passport reader, Terminal 1 station B1. Have the passport, not a photo of it. Say Shinagawa. Trains at 16:19, 16:44, 17:16, 18:15. About 65–70 min. If you did not buy online, you can buy the same ¥5,200 ticket here." }),
         I("16:15", "Pray Asr (and Maghrib ~16:33) at the T1 prayer room", { kind: "prayer", optional: true, place: "x-nrt", notes: "Central Building 3F (before security). As travellers you may also combine prayers." }),
-        I("16:44", "N'EX → Shinagawa", { kind: "train" }),
-        I("18:00", "Nozomi Shinagawa → Kyoto (~2 h 05 min)", { kind: "train", notes: "Food for the train: onigiri (salmon 鮭 / tuna ツナ / kombu 昆布), sandwiches, fruit. Check labels for pork (豚/ポーク) and mirin (みりん)." }),
+        I("16:44", "N'EX to Shinagawa. Buy the Nozomi on this train", { kind: "train", link: "https://smart-ex.jp/en/", linkLabel: "Buy Nozomi on SmartEX", notes: "Sit down, connect the eSIM, then book Shinagawa → Kyoto. Leave at least 20 minutes to change trains at Shinagawa. If the site misbehaves, buy it at the JR / SmartEX office at Shinagawa. It is a 5-minute stop. After the tickets are on your phone, you are done with decisions." }),
+        I("18:00", "Nozomi Shinagawa → Kyoto (~2 h 05 min). Relax", { kind: "train", notes: "Reserved ticket is on your phone. Food for the train: onigiri (salmon 鮭 / tuna ツナ / kombu 昆布), sandwiches, fruit. Check labels for pork (豚/ポーク) and mirin (みりん)." }),
         I("20:05", "Kyoto Station → taxi to Yukari Kyoto (~10 min)", { kind: "taxi", place: "h-kyoto", notes: "Taxi rank at the Karasuma (north) exit, ~¥1,200–1,500. Show the address: 京都市下京区若宮通松原下る亀屋町38" }),
         I("20:30", "Check in at Yukari Kyoto", { kind: "hotel", place: "h-kyoto", notes: "Front desk may close at 22:00: let them know your ETA in advance." }),
         I("21:00", "Late dinner: Ayam-ya Halal Ramen (10 min walk) or konbini", { kind: "food", place: "k-ayam", optional: true, notes: "Check hours in Google Maps first. Fallback: 7-Eleven/Lawson onigiri, eggs, fruit, yogurt." }),
       ],
       food: [{ meal: "Dinner (late)", places: ["k-ayam", "k-honolu-stn"], note: "Honolu Premier near Kyoto Station is open until 22:00: eat there before the taxi if you're hungry." }],
-      alts: [{ title: "If the flight is late", items: ["Last practical Nozomi from Shinagawa: ~21:01 → 23:03, last ~21:31 → 23:31.", "Call Yukari Kyoto (number on your booking) if you'll arrive after 22:00.", "Worst case: sleep near Shinagawa and take an early Nozomi (~6:00)."] }],
+      alts: [{ title: "If the flight is late", items: ["Last useful Nozomi from Shinagawa is about 21:01, arriving Kyoto 23:03. The last is about 21:31.", "Email yukari.kyoto.atlas@gmail.com if you will arrive after 22:00. The front desk may close then. A phone call will not work on data-only service.", "Worst case: sleep near Shinagawa and take an early Nozomi, about 6:00."] }],
     },
     {
       id: "d11", date: "2026-12-11", city: "kyoto", chips: ["kyoto"], base: "kyoto", hotel: "h-kyoto",
@@ -653,7 +654,7 @@
   // Bookings. how[]: kind = online | web | tel | email | wa (WhatsApp). The app builds the ready-to-send message from date/time/ask.
   const bookings = [
     { id: "b-flight", icon: "✈️", title: "Flights UA837 / UA838", status: "booked", payDate: "2026-12-09", fixed: true, when: "Dec 9 10:45 → Dec 10 15:05 · Dec 20 16:55 → 09:30", details: "Narita Terminal 1 (South Wing). Online check-in opens 24 h before." },
-    { id: "b-yukari", icon: "🏨", title: "Yukari Kyoto · 5 nights", status: "booked", payDate: "2026-12-10", fixed: true, when: "Dec 10–15", details: "Send them a message through your booking app: flight UA837, arrival ~20:30, and ask what to do if you're late (desk may close at 22:00)." },
+    { id: "b-yukari", icon: "🏨", title: "Yukari Kyoto · 5 nights", status: "booked", payDate: "2026-12-10", fixed: true, when: "Dec 10–15", details: "Front desk is about 16:00–22:00. Tell them before you fly: UA837 lands 15:05, you expect to arrive around 20:30, and ask what to do if you will be later than 22:00. Data-only service cannot place a normal call. Use this email, or the message button in the app you booked with (Booking.com, Agoda, and so on). Both work on data.", message: "Hello, this is Ahmet Şemi. We have a reservation at Yukari Kyoto from December 10 to 15. Our flight is United UA837, landing at Narita at 15:05 on December 10. We expect to reach the guesthouse around 20:30. What should we do if the flight is late and we arrive after 22:00? Thank you.", messageJP: "こんにちは。Ahmet Şemiです。12月10日から15日まで予約しています。12月10日15:05に成田へ到着予定（ユナイテッド航空 UA837）で、宿には20:30頃着く見込みです。遅れて22:00以降になる場合はどうすればよいですか。よろしくお願いいたします。", how: [{ kind: "email", label: "Email Yukari", email: "yukari.kyoto.atlas@gmail.com" }, { kind: "web", label: "Guesthouse website", url: "http://yukari-kyoto.jp/" }] },
     { id: "b-uheim", icon: "🏨", title: "U-Heim Osaka (apartment) · 2 nights", status: "booked", payDate: "2026-12-15", fixed: true, when: "Dec 15–17", details: "Ask for the self check-in instructions (check-in 15:00–23:59, check-out 10:00)." },
     { id: "b-tosei", icon: "🏨", title: "Tosei Hotel Cocone Kanda · 3 nights", status: "booked", payDate: "2026-12-17", fixed: true, when: "Dec 17–20", details: "Bags can be dropped on arrival (Dec 17 ~11:00) and stored after check-out on Dec 20." },
     { id: "b-shinkansen17", icon: "🚄", title: "Nozomi 242 Shin-Osaka → Tokyo", status: "booked", payDate: "2026-12-17", fixed: true, when: "Dec 17 · 8:06 → 10:33 · Car 14, 4D/4E", details: "Booked on SmartEX. Seat E is on the Mt Fuji side.", how: [{ kind: "web", label: "Open SmartEX", url: "https://smart-ex.jp/en/" }] },
@@ -752,7 +753,7 @@
       steps: ["Buy a timed ticket on the official site for Dec 19."],
       how: [{ kind: "online", label: "Official tickets", url: "https://www.teamlab.art/e/planets/" }],
     },
-    { id: "b-nex", icon: "🚆", title: "N'EX Round Trip + Nozomi to Kyoto", status: "todo", payDate: "2026-12-10", fixed: true, when: "Buy on Dec 10 after landing", details: "N'EX TOKYO Round Trip ¥5,200 pp at the JR office in Narita B1 (covers Dec 20 too). Book the Nozomi Shinagawa → Kyoto in SmartEX (¥13,970 pp) once you're through customs.", how: [{ kind: "web", label: "N'EX Round Trip info", url: "https://www.jreast.co.jp/en/multi/pass/nex.html" }, { kind: "web", label: "SmartEX", url: "https://smart-ex.jp/en/" }] },
+    { id: "b-nex", icon: "🚆", title: "N'EX round trip, then Nozomi to Kyoto", status: "todo", payDate: "2026-12-10", fixed: true, when: "Buy the N'EX before the flight. Buy the Nozomi on the N'EX", details: "N'EX TOKYO Round Trip is ¥5,200 per person and is not tied to a clock time. Buy it online, then pick it up at Narita T1 with your passport and choose Shinagawa. It also covers Tokyo → Narita on Dec 20. The Nozomi is a specific train, so buy that on SmartEX after you know which N'EX you caught. About ¥13,970 per person. Any seat is fine tonight.", steps: ["Tonight: open the N'EX link, choose Purchase a pass, then N'EX TOKYO Round Trip Ticket. Pay by card.", "After customs on Dec 10: ATM for cash, then JR office or passport-reader machine in T1 B1. Passport in hand. Pick Shinagawa and the next comfortable train.", "Once seated on the N'EX: open SmartEX and book Shinagawa → Kyoto, at least 20 minutes after you arrive at Shinagawa.", "Show the phone tickets at the gates. Then you can stop planning."], how: [{ kind: "online", label: "Buy N'EX round trip", url: "https://www.eki-net.com/en/jreast-train-reservation/Top/Index" }, { kind: "web", label: "What the N'EX ticket includes", url: "https://www.jreast.co.jp/en/multi/pass/nex.html" }, { kind: "online", label: "Buy Nozomi on SmartEX", url: "https://smart-ex.jp/en/" }] },
     { id: "b-vjw", icon: "🛂", title: "Visit Japan Web (immigration + customs QR)", status: "todo", deadline: "Before Dec 9", details: "Register both passports and the flight; screenshot the QR codes.", how: [{ kind: "online", label: "Visit Japan Web", url: "https://www.vjw.digital.go.jp/" }] },
     { id: "b-esim", icon: "📶", title: "eSIM / pocket Wi-Fi", status: "todo", deadline: "Before Dec 9", details: "Install an eSIM (e.g. Ubigi, Airalo, Mobal) before flying; activate it on landing." },
   ];
@@ -835,7 +836,8 @@
     { id: "c3", group: "Before Dec 9", text: "Visit Japan Web done for both, QR codes screenshotted" },
     { id: "c4", group: "Before Dec 9", text: "eSIM purchased and installed" },
     { id: "c5", group: "Before Dec 9", text: "Suica/PASMO added to phone wallets" },
-    { id: "c6", group: "Before Dec 9", text: "Message Yukari Kyoto: UA837, ETA ~20:30 on Dec 10, late-arrival plan" },
+    { id: "c6", group: "Before Dec 9", text: "Email Yukari Kyoto (data-only: no phone call) with UA837 and a 20:30 arrival" },
+    { id: "c6b", group: "Before Dec 9", text: "Buy the N'EX round trip online, so Narita is only a passport pickup" },
     { id: "c7", group: "Before Dec 9", text: "Get U-Heim Osaka check-in instructions" },
     { id: "c9", group: "Before Dec 9", text: "Offline Google Maps + Google Translate Japanese downloaded" },
     { id: "c10", group: "Before Dec 9", text: "Notify bank of travel; bring a no-foreign-fee card + ¥30–50k cash" },
@@ -872,5 +874,5 @@
   const XIWEN = ["k-shimogamo", "k-fushimi", "k-kiyomizu", "k-nishiki", "k-honenin", "k-arashiyama", "k-kinkaku", "k-nijo", "k-daitokuji", "k-hokusai", "u-byodoin", "n-park", "n-todaiji", "n-kasuga", "o-dotonbori", "o-shinsekai", "t-sensoji", "t-yoyogi", "t-eastgarden", "t-teamlab", "t-akiba", "t-ginza", "t-crossing", "t-edomuseum", "t-tnm"];
   places.forEach((p) => { if (XIWEN.includes(p.id)) p.xiwen = true; });
 
-  window.TRIP = { people, syncDb, syncSpace, version: "2026-12-08a", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
+  window.TRIP = { people, syncDb, syncSpace, version: "2026-12-08b", cities, places, days, bookings, infoSections, checklist, phrases, halalCard };
 })();

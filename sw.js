@@ -1,4 +1,4 @@
-const CACHE = "jp26-v9";
+const CACHE = "jp26-v10";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "data.js", "prayer.js", "manifest.webmanifest", "icon.svg",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
 
